@@ -161,6 +161,8 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .ghead h2{font-size:16px;margin:6px 2px 4px}.gt{color:var(--mut);font-size:13px;margin:0 2px 8px;white-space:pre-line}
 .gcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
 .gh{font-weight:800;color:#fff;background:var(--teal);border-radius:8px;padding:6px 10px;margin:-2px -2px 8px;font-size:13px}
+.srow{border-left:4px solid #ccc;padding:7px 0 7px 9px;margin:6px 0;border-bottom:1px solid var(--line)}.srh{display:flex;justify-content:space-between;align-items:center}.srn{margin:4px 0 2px;font-size:14px}.srm{font-size:12.5px;color:#5C4A37}
+.sbk{display:inline-block;color:#fff;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700;white-space:nowrap}
 .gh2{font-weight:800;margin:14px 2px 6px;font-size:14px}
 .gnote{background:#FFF8EA;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px;white-space:pre-line}
 .gmodel{background:#DDF3F1;border-radius:10px;padding:9px 11px;font-size:13px;margin:10px 0;color:#0b3d3a}.gmodel b{display:block;margin-bottom:3px}
@@ -173,7 +175,6 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .gday{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px}.gdh{color:#fff;font-weight:800;padding:6px 9px}
 .gdr{padding:6px 9px;border-top:1px solid var(--line);white-space:pre-line}.gdr small{display:block;color:var(--mut);font-size:11px}
 .lang{background:#111827;color:#fff;border:0;border-radius:8px;padding:6px 9px;font-weight:800;cursor:pointer;font-size:12px}
-body.saha nav.bottom button[data-v=rehber]{display:none}
 .sahne-live{background:#0f1720;border-radius:12px;padding:8px 8px 6px;margin-bottom:10px}
 .sahne-live canvas{display:block;border-radius:8px}
 .sahne-bar{display:flex;gap:8px;align-items:center;margin-top:8px}
@@ -1023,6 +1024,7 @@ async function printTest(t){
 
 /* ---------- rehber (hazır programlar, maç haftası, ısınma, metotlar, mevkiye özel) ---------- */
 async function loadGuides(){
+  if (S.mode==='saha'){ if(!S.data.srh){ S.data.srh = await (await fetch('data/saha_rehber.json')).json() } return S.data.srh }
   if (S.data.guides) return S.data.guides;
   const r = await fetch(LANG==='en' ? 'data/guides_en.json' : 'data/guides.json'); S.data.guides = await r.json(); return S.data.guides;
 }
@@ -1050,10 +1052,11 @@ function gItem(it, si, ii){
 function guidesHTML(){
   const LC=S.lic||{};
   if (LC.deneme && !LC.yonetici) return `<div class="login" style="text-align:center"><div style="font-size:44px">🔒</div><h2>Hazır programlar ücretli sürümde</h2>
-   <p>Maç haftası rehberi, mevkiye özel mikrodoz programları, 7 gün / 8 gün / haftada 2 maç hazır programları, ısınma ve antrenman metotları <b>ücretli sürüme</b> dahildir.</p>
+   <p>${S.mode==='saha' ? 'U13\'ten profesyonele yaş gruplarına ve haftada 1-5 antrenmana göre hazır haftalar, mikrodöngü rehberi ve birim antrenmanlar' : 'Maç haftası rehberi, mevkiye özel mikrodoz programları, 7 gün / 8 gün / haftada 2 maç hazır programları, ısınma ve antrenman metotları'} <b>ücretli sürüme</b> dahildir.</p>
    <p>Şu an <b>7 günlük ücretsiz deneme</b> kullanıyorsun. Kütüphane, program yazma, PDF ve testler denemede açık.</p>
-   <p><a class="btn bsave" href="https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, GYM DİZAYN ücretli sürümü almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}" target="_blank" rel="noopener">Ücretli sürümü al (WhatsApp)</a></p>
+   <p><a class="btn bsave" href="https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+(S.mode==='saha'?'SAHA':'GYM')+' DİZAYN ücretli sürümü almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}" target="_blank" rel="noopener">Ücretli sürümü al (WhatsApp)</a></p>
    <p class="en">WhatsApp: 0544 832 37 77 · Instagram: @powerforce_athletic</p></div>`;
+  if (S.mode==='saha') return sahaGuidesHTML();
   const G=S.data.guides; if(!G) return '<div class="empty">Yükleniyor…</div>';
   const si = Math.max(0, G.sheets.findIndex(s=>s.k===S.gk)); const sh=G.sheets[si]; S.gk=sh.k;
   const chips = `<div class="gchips">${G.sheets.map(s=>`<button class="gchip ${s.k===sh.k?'on':''}" data-gs="${s.k}">${esc(s.tr)}</button>`).join('')}</div>`;
@@ -1067,6 +1070,43 @@ function guidesHTML(){
     items = items.filter(([it])=>it.t==='note' || (it.t==='pos' && it.k===S.gp) || (it.t==='session' && it.pos===S.gp && (it.wk||'A')===S.gw));
   }
   return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${posBar}${items.map(([it,ii])=>gItem(it,si,ii)).join('')}`;
+}
+/* ---------- SAHA rehber: yaş grubu x haftalık antrenman sayısı ---------- */
+const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Top tutma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358'};
+function sName(c){ const x=(S.data.saha&&S.data.saha.by||{})[c]; return x ? x.t : c }
+function sSess(it, ii){
+  const rows = it.rows.map(r=>`<div class="srow" style="border-left-color:${SBC[r.b]||'#5B7DB1'}"><div class="srh"><span class="sbk" style="background:${SBC[r.b]||'#5B7DB1'}">${esc(r.b)}</span><b>${r.dk} dk</b></div>
+    <div class="srn">${r.c?`<span class="gex" data-d="${esc(r.c)}"><span class="code">${esc(r.c)}</span>${esc(sName(r.c))} ›</span>`:esc(r.t||'')}</div>
+    <div class="srm">${[r.d&&('Doz: '+r.d), r.a, r.n&&('Oyuncu: '+r.n), r.i].filter(Boolean).map(esc).join(' · ')}</div>${r.not_?`<div class="en">${esc(r.not_)}</div>`:''}</div>`).join('');
+  return `<div class="gcard"><div class="gh" style="border-left:6px solid ${DAYC[it.md]||'#1F2937'};padding-left:8px">${esc(it.day)} · ${esc(it.md)} · ${esc(it.dt)}</div>
+   <div class="kv2" style="margin:8px 0"><b>Amaç</b><div>${esc(it.amac)}</div><b>Süre</b><div>${esc(it.dur)}</div><b>Hedef RPE</b><div>${esc(it.rpe)}</div></div>
+   ${rows}
+   <div class="acts"><button class="btn badd" data-sload="${ii}">⬇ Programa yükle</button></div></div>`;
+}
+function sahaGuidesHTML(){
+  const G=S.data.srh; if(!G) return '<div class="empty">Yükleniyor…</div>';
+  const sh = G.sheets.find(s=>s.k===S.sgk) || G.sheets[0]; S.sgk=sh.k;
+  const chips = `<div class="gchips">${G.sheets.map(s=>`<button class="gchip ${s.k===sh.k?'on':''}" data-sgk="${s.k}">${esc(s.tr)}</button>`).join('')}</div>`;
+  const head = `<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>`;
+  if (sh.k!=='hazir') return chips + head + sh.items.map(it=> it.t==='gh2' ? `<div class="gh2">${esc(it.text)}</div>` : gItem(it)).join('');
+  const A = sh.items.filter(i=>i.t==='sage'); if(!A.some(a=>a.k===S.sga)) S.sga=A[0].k; S.sgf=S.sgf||3; S.sgw=S.sgw||'A';
+  const bar = `<div class="gh2">Yaş grubu</div><div class="gchips pos">${A.map(a=>`<button class="gchip ${a.k===S.sga?'on':''}" data-sga="${a.k}">${esc(a.tr)}</button>`).join('')}</div>
+   <div class="gh2">Haftada kaç gün antrenman?</div><div class="gchips pos">${[1,2,3,4,5].map(n=>`<button class="gchip ${n==S.sgf?'on':''}" data-sgf="${n}">${n} gün</button>`).join('')}</div>
+   <div class="gchips pos">${['A','B'].map(w=>`<button class="gchip ${w===S.sgw?'on':''}" data-sgw="${w}">Hafta ${w}</button>`).join('')}<span class="en" style="align-self:center">A ve B'yi haftadan haftaya dönüşümlü kullan</span></div>`;
+  const age = A.find(a=>a.k===S.sga);
+  const W = sh.items.find(i=>i.t==='sweek' && i.age===S.sga && i.fq==S.sgf && i.wk===S.sgw);
+  const wk = W ? `<div class="gnote">${esc(W.text)}</div><div class="gcard"><div class="gh">Haftanın planı (maç pazar)</div><div class="gtw"><table class="gtab"><thead><tr><th>Gün</th><th>MD</th><th>Gün tipi</th><th>Süre</th><th>RPE</th></tr></thead><tbody>${W.rows.map(r=>`<tr><td>${esc(r.day)}</td><td><b style="color:${DAYC[r.md]||'#333'}">${esc(r.md)}</b></td><td>${esc(r.tip)}</td><td>${esc(r.dur)}</td><td>${esc(r.rpe)}</td></tr>`).join('')}<tr><td>Pazar</td><td><b>MD</b></td><td>MAÇ</td><td></td><td></td></tr></tbody></table></div></div>` : '';
+  const ss = sh.items.map((it,ii)=>[it,ii]).filter(([it])=>it.t==='ssess' && it.age===S.sga && it.fq==S.sgf && it.wk===S.sgw);
+  return chips + head + bar + `<div class="gmodel"><b>${esc(age.tr)}</b><div>${esc(age.text)}</div></div>` + wk + ss.map(([it,ii])=>sSess(it,ii)).join('');
+}
+async function loadSahaSession(ii){
+  if ((S.lic||{}).deneme && !(S.lic||{}).yonetici) return toast('Bu bölüm ücretli sürümde');
+  const sh = S.data.srh.sheets.find(s=>s.k==='hazir'); const it = sh.items[ii]; if(!it||!it.rows) return;
+  if(!S.data.saha) await load('saha'); const by = S.data.saha.by; let d = draft('saha');
+  if (d.items.length && !(await ask('Program taslağında çalışma var. Bu antrenman yerine yüklensin mi?'))) return;
+  d = emptyDraft(); d.name = it.title; if (MDS.includes(it.md)) d.md = it.md;
+  it.rows.forEach(r=>{ const x=by[r.c]; if(!x) return; const [set,rep]=splitSR(r.d); d.items.push({c:r.c, set, rep, load:r.i||x.i||'', tempo:r.a||x.ar||'', rest:x.rs||'', note:[r.b, r.dk+' dk', r.not_].filter(Boolean).join(' · ')}) });
+  saveDraft(d, 'saha'); S.mode='saha'; S.view='prog'; toast('Programa yüklendi ✓'); await render(); window.scrollTo(0,0);
 }
 async function loadSession(si, ii){
   if ((S.lic||{}).deneme && !(S.lic||{}).yonetici) return toast('Bu bölüm ücretli sürümde');
@@ -1085,8 +1125,7 @@ async function render(){
   if (!S.user){ $('#main').innerHTML = loginHTML(); return }
   if (sb && S.user.id!=='local' && !licOK()){ document.body.classList.add('nolog'); $('#main').innerHTML = licHTML(); return }
   const MA=modesAllowed(); if(!MA.includes(S.mode)) S.mode=MA[0]; $('.mode').style.display = MA.length>1 ? '' : 'none';
-  if(S.view==='rehber' && S.mode!=='gym') S.view='lib';
-  const m=S.mode; await load(m); if(S.view==='ath'||S.view==='tst') await loadTests(); if(S.view==='rehber'){ if(!S.data.gym) await load('gym'); await loadGuides() }
+  const m=S.mode; await load(m); if(S.view==='ath'||S.view==='tst') await loadTests(); if(S.view==='rehber'){ if(m==='gym' && !S.data.gym) await load('gym'); await loadGuides() }
   document.body.classList.toggle('saha', m==='saha'); const lb=$('#lang'); if(lb) lb.textContent = LANG==='en' ? 'TR' : 'EN';
   document.title = APPMODE==='saha' ? 'SAHA DİZAYN' : APPMODE==='gym' ? 'GYM DİZAYN' : 'GYM / SAHA DİZAYN';
   $('#ttl').textContent = S.view==='ath' ? 'SPORCULAR' : S.view==='tst' ? 'TESTLER' : S.view==='rehber' ? 'REHBER' : (m==='gym' ? 'GYM DİZAYN' : 'SAHA DİZAYN');
@@ -1134,6 +1173,11 @@ document.addEventListener('click', async e=>{
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
   if (t.dataset.gw){ S.gw=t.dataset.gw; return render() }
+  if (t.dataset.sgk){ S.sgk=t.dataset.sgk; return render() }
+  if (t.dataset.sga){ S.sga=t.dataset.sga; return render() }
+  if (t.dataset.sgf){ S.sgf=+t.dataset.sgf; return render() }
+  if (t.dataset.sgw){ S.sgw=t.dataset.sgw; return render() }
+  if (t.dataset.sload){ return loadSahaSession(+t.dataset.sload) }
   if (t.dataset.gload){ const [a,b]=t.dataset.gload.split(':').map(Number); return loadSession(a,b) }
   if (t.id==='lgIn') return doLogin('in'); if (t.id==='lgUp') return doLogin('up'); if (t.id==='lgFg') return doLogin('fg');
   if (t.id==='logout'){ if(await ask('Çıkış yapılsın mı?')){ await sb.auth.signOut(); DB.s={recs:{},last:null,uid:null}; dbSave(); onUser(null) } return }
@@ -1222,7 +1266,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV = '16';
+const APPV = '17';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;
