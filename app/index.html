@@ -345,7 +345,7 @@ function thumb(m,x,extra=''){
   if (x.sc) return `<canvas data-sc="${x.c}" width="480" height="300" ${extra}></canvas>`;
   return x.png ? `<img loading="lazy" src="${ROOT+x.png}" ${extra} alt="">` : '';
 }
-const vidOf = (m,x) => m==='gym' ? (/watch\?v=|youtu\.be/.test(x.v||'') ? x.v : '') : (/^https?:/.test(x.a||'') ? x.a : '');
+const vidOf = (m,x) => m==='gym' ? (/watch\?v=|youtu\.be/.test(x.v||'') ? x.v : '') : (/^https?:/.test(x.v||'') ? x.v : /^https?:/.test(x.a||'') ? x.a : '');
 const animOf = (m,x) => m==='gym' ? linkA(x.a) : (/^https?:/.test(x.a||'') ? '' : linkA(x.a));
 const groupName = (m,x) => m==='gym' ? (S.data.gym.groups[x.g] || x.k) : x.k;
 
@@ -1024,7 +1024,7 @@ async function printTest(t){
 
 /* ---------- rehber (hazır programlar, maç haftası, ısınma, metotlar, mevkiye özel) ---------- */
 async function loadGuides(){
-  if (S.mode==='saha'){ if(!S.data.srh){ S.data.srh = await (await fetch('data/saha_rehber.json')).json() } return S.data.srh }
+  if (S.mode==='saha'){ if(!S.data.srh){ S.data.srh = await (await fetch(LANG==='en' ? 'data/saha_rehber_en.json' : 'data/saha_rehber.json')).json() } return S.data.srh }
   if (S.data.guides) return S.data.guides;
   const r = await fetch(LANG==='en' ? 'data/guides_en.json' : 'data/guides.json'); S.data.guides = await r.json(); return S.data.guides;
 }
@@ -1075,27 +1075,29 @@ function guidesHTML(){
 const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Top tutma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358'};
 function sName(c){ const x=(S.data.saha&&S.data.saha.by||{})[c]; return x ? x.t : c }
 function sSess(it, ii){
-  const rows = it.rows.map(r=>`<div class="srow" style="border-left-color:${SBC[r.b]||'#5B7DB1'}"><div class="srh"><span class="sbk" style="background:${SBC[r.b]||'#5B7DB1'}">${esc(r.b)}</span><b>${r.dk} dk</b></div>
+  const en=LANG==='en';
+  const rows = it.rows.map(r=>`<div class="srow" style="border-left-color:${SBC[r.bk||r.b]||'#5B7DB1'}"><div class="srh"><span class="sbk" style="background:${SBC[r.bk||r.b]||'#5B7DB1'}">${esc(r.b)}</span><b>${r.dk} ${en?'min':'dk'}</b></div>
     <div class="srn">${r.c?`<span class="gex" data-d="${esc(r.c)}"><span class="code">${esc(r.c)}</span>${esc(sName(r.c))} ›</span>`:esc(r.t||'')}</div>
-    <div class="srm">${[r.d&&('Doz: '+r.d), r.a, r.n&&('Oyuncu: '+r.n), r.i].filter(Boolean).map(esc).join(' · ')}</div>${r.not_?`<div class="en">${esc(r.not_)}</div>`:''}</div>`).join('');
+    <div class="srm">${[r.d&&((en?'Dose: ':'Doz: ')+r.d), r.a, r.n&&((en?'Players: ':'Oyuncu: ')+r.n), r.i].filter(Boolean).map(esc).join(' · ')}</div>${r.not_?`<div class="en">${esc(r.not_)}</div>`:''}</div>`).join('');
   return `<div class="gcard"><div class="gh" style="border-left:6px solid ${DAYC[it.md]||'#1F2937'};padding-left:8px">${esc(it.day)} · ${esc(it.md)} · ${esc(it.dt)}</div>
-   <div class="kv2" style="margin:8px 0"><b>Amaç</b><div>${esc(it.amac)}</div><b>Süre</b><div>${esc(it.dur)}</div><b>Hedef RPE</b><div>${esc(it.rpe)}</div></div>
+   <div class="kv2" style="margin:8px 0"><b>${en?'Aim':'Amaç'}</b><div>${esc(it.amac)}</div><b>${en?'Time':'Süre'}</b><div>${esc(it.dur)}</div><b>${en?'Target RPE':'Hedef RPE'}</b><div>${esc(it.rpe)}</div></div>
    ${rows}
-   <div class="acts"><button class="btn badd" data-sload="${ii}">⬇ Programa yükle</button></div></div>`;
+   <div class="acts"><button class="btn badd" data-sload="${ii}">⬇ ${en?'Load to program':'Programa yükle'}</button></div></div>`;
 }
 function sahaGuidesHTML(){
+  const en=LANG==='en';
   const G=S.data.srh; if(!G) return '<div class="empty">Yükleniyor…</div>';
   const sh = G.sheets.find(s=>s.k===S.sgk) || G.sheets[0]; S.sgk=sh.k;
   const chips = `<div class="gchips">${G.sheets.map(s=>`<button class="gchip ${s.k===sh.k?'on':''}" data-sgk="${s.k}">${esc(s.tr)}</button>`).join('')}</div>`;
   const head = `<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>`;
   if (sh.k!=='hazir') return chips + head + sh.items.map(it=> it.t==='gh2' ? `<div class="gh2">${esc(it.text)}</div>` : gItem(it)).join('');
   const A = sh.items.filter(i=>i.t==='sage'); if(!A.some(a=>a.k===S.sga)) S.sga=A[0].k; S.sgf=S.sgf||3; S.sgw=S.sgw||'A';
-  const bar = `<div class="gh2">Yaş grubu</div><div class="gchips pos">${A.map(a=>`<button class="gchip ${a.k===S.sga?'on':''}" data-sga="${a.k}">${esc(a.tr)}</button>`).join('')}</div>
-   <div class="gh2">Haftada kaç gün antrenman?</div><div class="gchips pos">${[1,2,3,4,5].map(n=>`<button class="gchip ${n==S.sgf?'on':''}" data-sgf="${n}">${n} gün</button>`).join('')}</div>
-   <div class="gchips pos">${['A','B'].map(w=>`<button class="gchip ${w===S.sgw?'on':''}" data-sgw="${w}">Hafta ${w}</button>`).join('')}<span class="en" style="align-self:center">A ve B'yi haftadan haftaya dönüşümlü kullan</span></div>`;
+  const bar = `<div class="gh2">${en?'Age group':'Yaş grubu'}</div><div class="gchips pos">${A.map(a=>`<button class="gchip ${a.k===S.sga?'on':''}" data-sga="${a.k}">${esc(a.tr)}</button>`).join('')}</div>
+   <div class="gh2">${en?'Training days per week':'Haftada kaç gün antrenman?'}</div><div class="gchips pos">${[1,2,3,4,5].map(n=>`<button class="gchip ${n==S.sgf?'on':''}" data-sgf="${n}">${n} ${en?(n>1?'days':'day'):'gün'}</button>`).join('')}</div>
+   <div class="gchips pos">${['A','B'].map(w=>`<button class="gchip ${w===S.sgw?'on':''}" data-sgw="${w}">${en?'Week':'Hafta'} ${w}</button>`).join('')}<span class="en" style="align-self:center">${en?'Alternate A and B week to week':'A ve B\'yi haftadan haftaya dönüşümlü kullan'}</span></div>`;
   const age = A.find(a=>a.k===S.sga);
   const W = sh.items.find(i=>i.t==='sweek' && i.age===S.sga && i.fq==S.sgf && i.wk===S.sgw);
-  const wk = W ? `<div class="gnote">${esc(W.text)}</div><div class="gcard"><div class="gh">Haftanın planı (maç pazar)</div><div class="gtw"><table class="gtab"><thead><tr><th>Gün</th><th>MD</th><th>Gün tipi</th><th>Süre</th><th>RPE</th></tr></thead><tbody>${W.rows.map(r=>`<tr><td>${esc(r.day)}</td><td><b style="color:${DAYC[r.md]||'#333'}">${esc(r.md)}</b></td><td>${esc(r.tip)}</td><td>${esc(r.dur)}</td><td>${esc(r.rpe)}</td></tr>`).join('')}<tr><td>Pazar</td><td><b>MD</b></td><td>MAÇ</td><td></td><td></td></tr></tbody></table></div></div>` : '';
+  const wk = W ? `<div class="gnote">${esc(W.text)}</div><div class="gcard"><div class="gh">${en?'Week plan (Sunday match)':'Haftanın planı (maç pazar)'}</div><div class="gtw"><table class="gtab"><thead><tr>${en?'<th>Day</th><th>MD</th><th>Day type</th><th>Time</th><th>RPE</th>':'<th>Gün</th><th>MD</th><th>Gün tipi</th><th>Süre</th><th>RPE</th>'}</tr></thead><tbody>${W.rows.map(r=>`<tr><td>${esc(r.day)}</td><td><b style="color:${DAYC[r.md]||'#333'}">${esc(r.md)}</b></td><td>${esc(r.tip)}</td><td>${esc(r.dur)}</td><td>${esc(r.rpe)}</td></tr>`).join('')}<tr><td>${en?'Sunday':'Pazar'}</td><td><b>MD</b></td><td>${en?'MATCH':'MAÇ'}</td><td></td><td></td></tr></tbody></table></div></div>` : '';
   const ss = sh.items.map((it,ii)=>[it,ii]).filter(([it])=>it.t==='ssess' && it.age===S.sga && it.fq==S.sgf && it.wk===S.sgw);
   return chips + head + bar + `<div class="gmodel"><b>${esc(age.tr)}</b><div>${esc(age.text)}</div></div>` + wk + ss.map(([it,ii])=>sSess(it,ii)).join('');
 }
@@ -1266,7 +1268,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV = '17';
+const APPV = '18';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;
