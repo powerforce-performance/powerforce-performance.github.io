@@ -405,7 +405,7 @@ function cardHTML(x){
   const m=S.mode, im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x), on=inDraft(x.c);
   const chips = m==='gym'
     ? [x.k, x.eq, x.sr, x.i].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('') + Object.entries(x.rh||{}).filter(()=>S.f.gym.ph).slice(0,0).join('')
-    : [x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+    : [x.md&&x.md[0]?x.md[0]+' · '+(MDT[x.md[0]]||''):'', x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
   const body = (im ? thumb(m,x) + (m==='gym' && x.rp ? '<span class="rep">temsili görsel</span>' : '') : `<div class="noimg">${esc(m==='gym' ? (x.nt || (x.ht ? 'NASIL YAPILIR:\n'+x.ht : 'Görsel yok · Nasıl yapılır için dokun')) : (x.nt || x.ru || 'SAHA · yalnızca video ▶'))}</div>`);
   const how = m==='gym' && x.ht && !vd ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
   return `<div class="card"><div class="im" data-d="${x.c}">${body}</div><div class="bd">
@@ -445,12 +445,13 @@ function detail(c){
   const rows = m==='gym'
     ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
        ...Object.entries(x.rh||{}).map(([k,v])=>['Rehab '+k, v])]
-    : [['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld],['MD',(x.md||[]).join(' · ')],['Kaynak',x.src]];
+    : [['Maç haftası günü',(x.md||[]).join(' · ')],['Gün tipi',MDTL[(x.md||[])[0]]],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld],['Kaynak',x.src]];
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
     ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div>':(im?thumb(m,x):'')}
     ${m==='gym'&&x.rp?'<div class="en">Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.</div>':''}
     ${x.ht?`<div class="how"><b>Nasıl yapılır</b>${esc(x.ht)}</div>`:''}
     ${x.nt?`<div class="steps">${esc(x.nt)}</div>`:''}${m==='saha'&&x.ru?`<h4 style="margin:12px 0 4px">Kurallar / uygulama</h4><div class="steps">${esc(x.ru)}</div>`:''}
+    ${m==='saha'&&x.mq!=null&&S.data.saha.mp?`<h4 style="margin:12px 0 4px">${esc((x.md||[])[0]||'')} günü nasıl uygulanır?</h4><div class="steps" style="background:#DDF3F1">${esc(S.data.saha.mp[x.mq]||'')}</div>`:''}
     ${m==='saha'&&x.pr?`<h4 style="margin:12px 0 4px">İlerleme</h4><div class="steps">${esc(x.pr)}</div>`:''}${m==='saha'&&x.co?`<h4 style="margin:12px 0 4px">Antrenör notu</h4><div class="steps">${esc(x.co)}</div>`:''}
     <div class="kv">${rows.filter(r=>r[1]).map(r=>`<div>${esc(r[0])}</div><div>${esc(r[1])}</div>`).join('')}</div>
     <div class="acts">${an?`<a class="btn b3d" href="${an}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vd?`<a class="btn bvid" href="${vd}" target="_blank" rel="noopener">▶ Video</a>`:''}
@@ -641,6 +642,8 @@ const addMonths = (d,n) => { const x=new Date(d); x.setMonth(x.getMonth()+n); re
 const today = () => new Date().toISOString().slice(0,10);
 const appMode = () => APPMODE==='all' ? S.mode : APPMODE;          // v15: lisans ve sporcu kayıtları uygulamaya göre ayrı
 const recMode = r => r.mode || 'gym';
+const MDT = {'MD-4':'Intensive · mekanik','MD-3':'Extensive · lokomotor','MD-2':'Hız','MD-1':'Aktivasyon','MD+1':'Toparlanma / telafi','MD+2':'Telafi / test'};
+const MDTL = {'MD-4':'Intensive · mekanik yük (ivmelenme, fren, yön değiştirme)','MD-3':'Extensive · lokomotor yük (geniş alan, yüksek hız koşusu)','MD-2':'Hız · kısa, keskin, düşük hacim','MD-1':'Aktivasyon · reaksiyon, çok düşük hacim','MD+1':'Toparlanma / oynamayanlara telafi','MD+2':'Telafi / test günü'};
 function adminHTML(){
   const am=appMode(), ALL=S.adm||[], t=today();
   const L=ALL.filter(x=> am==='saha' ? x.saha!==false : x.gym!==false);
@@ -655,7 +658,7 @@ function adminHTML(){
    <div class="bar"><button class="btn bsave" id="lAdd">+ Lisans ver</button></div>
    ${am==='saha' && !store.get('pf_sahafix',0) && L.length ? `<div class="phinfo">Bugüne kadar verilen lisanslarda SAHA kutusu varsayılan olarak işaretliydi; bu yüzden aşağıdaki ${L.length} kişi SAHA'yı da açabiliyor. <button class="btn bclear" id="lSahaFix">Hepsinde SAHA erişimini kapat (GYM aynen kalır)</button></div>`:''}
    <div class="count"><span>${am==='saha'?'SAHA':'GYM'} · ${L.length} lisans · ${L.filter(x=>x.aktif&&x.bitis>=t).length} aktif</span><button class="btn bclear" id="lRef">↻ Yenile</button></div>
-   ${L.map(x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}</span></div>
+   ${L.map(x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}</span></div>
      <div class="lacts"><button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="d7">+7 gün</button>
      <button class="btn bclear" data-lprod="${esc(x.email)}" data-k="gym">${x.gym!==false?'GYM ✓':'GYM ✕'}</button><button class="btn bclear" data-lprod="${esc(x.email)}" data-k="saha">${x.saha!==false?'SAHA ✓':'SAHA ✕'}</button>
      <button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` }).join('') || '<div class="empty">Henüz lisans yok.</div>'}`;
@@ -1045,6 +1048,12 @@ function gItem(it, si, ii){
   return '';
 }
 function guidesHTML(){
+  const LC=S.lic||{};
+  if (LC.deneme && !LC.yonetici) return `<div class="login" style="text-align:center"><div style="font-size:44px">🔒</div><h2>Hazır programlar ücretli sürümde</h2>
+   <p>Maç haftası rehberi, mevkiye özel mikrodoz programları, 7 gün / 8 gün / haftada 2 maç hazır programları, ısınma ve antrenman metotları <b>ücretli sürüme</b> dahildir.</p>
+   <p>Şu an <b>7 günlük ücretsiz deneme</b> kullanıyorsun. Kütüphane, program yazma, PDF ve testler denemede açık.</p>
+   <p><a class="btn bsave" href="https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, GYM DİZAYN ücretli sürümü almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}" target="_blank" rel="noopener">Ücretli sürümü al (WhatsApp)</a></p>
+   <p class="en">WhatsApp: 0544 832 37 77 · Instagram: @powerforce_athletic</p></div>`;
   const G=S.data.guides; if(!G) return '<div class="empty">Yükleniyor…</div>';
   const si = Math.max(0, G.sheets.findIndex(s=>s.k===S.gk)); const sh=G.sheets[si]; S.gk=sh.k;
   const chips = `<div class="gchips">${G.sheets.map(s=>`<button class="gchip ${s.k===sh.k?'on':''}" data-gs="${s.k}">${esc(s.tr)}</button>`).join('')}</div>`;
@@ -1053,11 +1062,14 @@ function guidesHTML(){
   if (sh.k==='pos'){
     const P = sh.items.filter(i=>i.t==='pos'); if(!P.some(p=>p.k===S.gp)) S.gp=P[0].k;
     posBar = `<div class="gchips pos">${P.map(p=>`<button class="gchip ${p.k===S.gp?'on':''}" data-gp="${p.k}">${esc(p.tr)}</button>`).join('')}</div>`;
-    items = items.filter(([it])=>it.t==='note' || (it.t==='pos' && it.k===S.gp) || (it.t==='session' && it.pos===S.gp));
+    const WL = LANG==='en' ? {A:'Week A',B:'Week B','2M':'Two-match week'} : {A:'Hafta A',B:'Hafta B','2M':'Haftada 2 maç'}; S.gw = S.gw||'A';
+    posBar += `<div class="gchips pos">${['A','B','2M'].map(w=>`<button class="gchip ${w===S.gw?'on':''}" data-gw="${w}">${WL[w]}</button>`).join('')}</div>`;
+    items = items.filter(([it])=>it.t==='note' || (it.t==='pos' && it.k===S.gp) || (it.t==='session' && it.pos===S.gp && (it.wk||'A')===S.gw));
   }
   return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${posBar}${items.map(([it,ii])=>gItem(it,si,ii)).join('')}`;
 }
 async function loadSession(si, ii){
+  if ((S.lic||{}).deneme && !(S.lic||{}).yonetici) return toast('Bu bölüm ücretli sürümde');
   const it = S.data.guides.sheets[si].items[ii]; if(!it||!it.rows) return;
   const by = S.data.gym.by; let d = draft('gym');
   if (d.items.length && !(await ask('Program taslağında egzersiz var. Bu seans yerine yüklensin mi?'))) return;
@@ -1121,6 +1133,7 @@ document.addEventListener('click', async e=>{
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
+  if (t.dataset.gw){ S.gw=t.dataset.gw; return render() }
   if (t.dataset.gload){ const [a,b]=t.dataset.gload.split(':').map(Number); return loadSession(a,b) }
   if (t.id==='lgIn') return doLogin('in'); if (t.id==='lgUp') return doLogin('up'); if (t.id==='lgFg') return doLogin('fg');
   if (t.id==='logout'){ if(await ask('Çıkış yapılsın mı?')){ await sb.auth.signOut(); DB.s={recs:{},last:null,uid:null}; dbSave(); onUser(null) } return }
@@ -1175,7 +1188,7 @@ document.addEventListener('click', async e=>{
     const {error}=await sb.from('lisanslar').upsert({email:em, ad:$('#lad').value.trim(), bitis: sv==='d7' ? addDays(today(),7) : addMonths(today(),ay), aktif:true, notlar:($('#lnot').value.trim() || (sv==='d7'?'7 gün ücretsiz deneme':'')), gym:g, saha:sh});
     if(error) return toast('Kaydedilemedi: '+error.message); toast('Lisans verildi ✓'); return adminRefresh() }
   if (t.dataset.lext){ const x=(S.adm||[]).find(r=>r.email===t.dataset.lext); const base = x.bitis>today()? x.bitis : today();
-    const n=t.dataset.n; const {error}=await sb.from('lisanslar').update({bitis: n==='d7' ? addDays(base,7) : addMonths(base,+n), aktif:true}).eq('email',x.email); if(error) return toast(error.message); toast('Uzatıldı ✓'); return adminRefresh() }
+    const n=t.dataset.n; const upd={bitis: n==='d7' ? addDays(base,7) : addMonths(base,+n), aktif:true}; if(n!=='d7') upd.notlar='Ücretli lisans'; const {error}=await sb.from('lisanslar').update(upd).eq('email',x.email); if(error) return toast(error.message); toast('Uzatıldı ✓'); return adminRefresh() }
   if (t.dataset.lprod){ const x=(S.adm||[]).find(r=>r.email===t.dataset.lprod), k=t.dataset.k; const {error}=await sb.from('lisanslar').update({[k]: x[k]===false}).eq('email',x.email); if(error) return toast(error.message); return adminRefresh() }
   if (t.id==='lSahaFix'){ if(!await ask('Kendin SAHA lisansı vermediğin tüm lisanslarda SAHA erişimi kapatılsın mı? GYM erişimi değişmez.')) return;
     const ids=(S.adm||[]).filter(x=>x.saha!==false).map(x=>x.email); for(const em of ids){ const {error}=await sb.from('lisanslar').update({saha:false}).eq('email',em); if(error) return toast(error.message) }
@@ -1209,7 +1222,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV='15';
+const APPV = '16';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;
