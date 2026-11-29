@@ -7,7 +7,7 @@
 <style>
   :root { --bg:#0f1720; --card:#16202c; --tx:#f3f4f6; --mut:#9aa7b4; --acc:#f3a712 }
   body { margin:0; background:var(--bg); color:var(--tx); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif }
-  main { max-width:980px; margin:0 auto; padding:14px 16px 40px }
+  main { max-width:520px; margin:0 auto; padding:14px 16px 40px }
   #sahne canvas { display:block; width:100%; border-radius:10px }
   .sahne-bar { display:flex; gap:10px; align-items:center; margin-top:8px }
   .sahne-bar input { flex:1 }
@@ -16,11 +16,14 @@
   .leg { display:flex; flex-wrap:wrap; gap:14px; color:var(--mut); font-size:13px; margin:10px 2px }
   .leg i { display:inline-block; width:22px; height:3px; vertical-align:middle; margin-right:6px }
   footer { color:var(--mut); font-size:12px; margin-top:18px; text-align:center }
+  ol.adim { margin:12px 0 0; padding-left:22px; color:#dbe3ea } ol.adim li { margin:4px 0 } ol.adim li.on { color:var(--acc); font-weight:700 }
+  h1 { font-size:17px; margin:4px 2px 10px } .sahne-bar input { min-width:0 }
   .msg { padding:40px 0; text-align:center; color:var(--mut) }
 </style>
 </head>
 <body>
 <main>
+  <h1 id="ttl"></h1>
   <div id="sahne"><div class="msg">Yükleniyor…</div></div>
   <div class="leg"><span><i style="background:repeating-linear-gradient(90deg,#ffe128 0 6px,transparent 6px 10px)"></i>Pas</span><span><i style="background:#fff"></i>Koşu</span><span><i style="background:#ff9628"></i>Sprint</span><span><i style="background:#fff;height:2px;border-top:2px dotted #fff"></i>Top sürme</span><span><i style="background:#ff463c"></i>Şut</span><span>● Kırmızı: hücum · Mavi: savunma · Sarı: joker · Yeşil: kaleci</span></div>
   <footer>Dr. İsmail Çiçek · UEFA Fitness Coach · Instagram: @powerforce_athletic</footer>
@@ -37,7 +40,10 @@ window.addEventListener('hashchange', () => location.reload());
     const r = await fetch('sahne/' + cat + '-' + Math.floor(parseInt(num, 10) / 50) + '.json'); const m = await r.json(); const sc = m[code];
     if (!sc) throw 0;
     document.title = code + ' – ' + sc.nm;
+    document.getElementById('ttl').textContent = code + ' · ' + sc.nm;
     SAHNE.player(el, sc);
+    if ((sc.steps || []).length) { const ol = document.createElement('ol'); ol.className = 'adim'; ol.innerHTML = sc.steps.map(s => '<li>' + s[1].replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</li>').join(''); el.after(ol); }
+    if (sc.eq) { const p = document.createElement('div'); p.className = 'leg'; p.textContent = 'Malzeme: ' + Object.entries(sc.eq).map(([k, v]) => k === 'top' ? 'top' : v + ' ' + k).join(' · '); document.querySelector('.leg').after(p); }
   } catch (e) { el.innerHTML = '<div class="msg">Çalışma bulunamadı: ' + code + '</div>' }
 })();
 </script>
