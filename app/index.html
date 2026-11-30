@@ -662,7 +662,50 @@ function adminHTML(){
    ${L.map(x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}</span></div>
      <div class="lacts"><button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="d7">+7 gün</button>
      <button class="btn bclear" data-lprod="${esc(x.email)}" data-k="gym">${x.gym!==false?'GYM ✓':'GYM ✕'}</button><button class="btn bclear" data-lprod="${esc(x.email)}" data-k="saha">${x.saha!==false?'SAHA ✓':'SAHA ✕'}</button>
-     <button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` }).join('') || '<div class="empty">Henüz lisans yok.</div>'}`;
+     <button class="btn bpdf" data-lpdf="${esc(x.email)}">📄 Lisans belgesi</button><button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` }).join('') || '<div class="empty">Henüz lisans yok.</div>'}`;
+}
+/* v19: lisans belgesi (PDF) – alıcıya gönderilir */
+async function printLicense(email){
+  const x=(S.adm||[]).find(r=>r.email===email); if(!x) return;
+  toast('Lisans belgesi hazırlanıyor…');
+  try{
+    await pdfLib();
+    const doc=new window.jspdf.jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+    doc.addFileToVFS('dv.ttf', S.fonts.r); doc.addFont('dv.ttf','dv','normal'); doc.addFileToVFS('dvb.ttf', S.fonts.b); doc.addFont('dvb.ttf','dv','bold');
+    const W=210, dark=[30,23,16], amb=[243,167,18];
+    const deneme=/deneme/i.test(x.notlar||'') && !/cretli/i.test(x.notlar||'');
+    const apps=[x.gym!==false?'GYM DİZAYN':'', x.saha!==false?'SAHA DİZAYN':''].filter(Boolean);
+    const links=[x.gym!==false?location.origin+'/gym/':'', x.saha!==false?location.origin+'/saha/':''].filter(Boolean);
+    const start = trDate(String(x.created_at||x.baslangic||today()).slice(0,10)), end = trDate(x.bitis);
+    const left = Math.max(0, Math.round((new Date(x.bitis)-new Date(today()))/864e5));
+    let h=0; for(const ch of (x.email+x.bitis)) h=(h*31+ch.charCodeAt(0))>>>0;
+    const no='PF-'+String(x.bitis).replace(/-/g,'').slice(2)+'-'+h.toString(36).toUpperCase().slice(-5);
+    doc.setFillColor(...dark); doc.rect(0,0,W,62,'F');
+    try{ const lg=await loadImg('img/pf_logo.jpg'); if(lg){ const c=document.createElement('canvas'); c.width=lg.width; c.height=lg.height; c.getContext('2d').drawImage(lg,0,0); doc.setFillColor(255,255,255); doc.roundedRect(W-48,12,34,34,3,3,'F'); doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',W-46.5,13.5,31,31) } }catch(e){}
+    doc.setFont('dv','bold'); doc.setTextColor(...amb); doc.setFontSize(11); doc.text('POWERFORCE PERFORMANCE', 16, 20);
+    doc.setTextColor(246,239,227); doc.setFontSize(30); doc.text('LİSANS BELGESİ', 16, 36);
+    doc.setFont('dv','normal'); doc.setFontSize(11); doc.setTextColor(217,203,180); doc.text(apps.join(' + ')+' · '+(deneme?'Ücretsiz deneme':'Ücretli lisans'), 16, 46);
+    doc.setFontSize(9); doc.text('Lisans no: '+no, 16, 54);
+    const rows=[['Lisans sahibi', x.ad||'—'], ['E-posta (giriş hesabı)', x.email], ['Uygulama', apps.join(' + ')], ['Lisans türü', deneme?'Ücretsiz deneme':'Ücretli lisans'], ['Başlangıç tarihi', start], ['Bitiş tarihi', end], ['Kalan süre', left+' gün'], ['Durum', x.aktif && left>=0 ? 'Aktif' : 'Kapalı']];
+    let y=76; doc.setFontSize(11);
+    rows.forEach(([k,v],i)=>{ if(i%2===0){ doc.setFillColor(251,246,236); doc.rect(16,y-6,W-32,10,'F') }
+      doc.setFont('dv','normal'); doc.setTextColor(122,98,72); doc.text(k, 20, y);
+      doc.setFont('dv','bold'); doc.setTextColor(...dark); doc.text(String(v), 80, y); y+=10 });
+    y+=6; doc.setFillColor(...amb); doc.roundedRect(16,y,W-32,24,3,3,'F');
+    doc.setTextColor(...dark); doc.setFont('dv','bold'); doc.setFontSize(13); doc.text('Lisansınız '+end+' tarihine kadar geçerlidir.', W/2, y+10, {align:'center'});
+    doc.setFont('dv','normal'); doc.setFontSize(10); doc.text('Süre dolduğunda erişim kendiliğinden kapanır.', W/2, y+17.5, {align:'center'});
+    y+=36; doc.setFont('dv','bold'); doc.setFontSize(12); doc.setTextColor(184,64,31); doc.text('Nasıl giriş yaparım?', 16, y); y+=7;
+    doc.setFont('dv','normal'); doc.setFontSize(10.5); doc.setTextColor(40,40,40);
+    doc.text('1. Bu linki telefonunda aç:', 18, y); y+=6.5;
+    doc.setFont('dv','bold'); doc.setTextColor(192,57,43); links.forEach(u=>{ doc.textWithLink(u, 24, y, {url:u}); y+=6.5 }); doc.setFont('dv','normal'); doc.setTextColor(40,40,40);
+    ['2. Yukarıdaki e-posta adresiyle hesap aç ya da giriş yap.', '3. Uygulamayı ana ekrana ekle: tarayıcı menüsü → "Ana ekrana ekle".', '4. Lisans süresince tüm bölümler açıktır. Yenilemek için bize yaz.'].forEach(t=>{ doc.splitTextToSize(t, W-36).forEach(l=>{ doc.text(l, 18, y); y+=6.5 }) });
+    y+=8; doc.setDrawColor(230,220,200); doc.line(16,y,W-16,y); y+=8;
+    doc.setFontSize(9.5); doc.setTextColor(90,90,90); doc.text('Destek ve yenileme: WhatsApp 0544 832 37 77 · Instagram @powerforce_athletic', 16, y);
+    doc.text('Belge tarihi: '+trDate(today()), W-16, y, {align:'right'});
+    doc.setFillColor(...dark); doc.rect(0,282,W,15,'F'); doc.setTextColor(246,239,227); doc.setFont('dv','bold'); doc.setFontSize(10);
+    doc.text('Dr. İsmail Çiçek · UEFA Fitness Coach', 16, 291); doc.setTextColor(...amb); doc.textWithLink('Instagram: @powerforce_athletic', W-16-doc.getTextWidth('Instagram: @powerforce_athletic'), 291, {url:'https://instagram.com/powerforce_athletic'});
+    await deliverPdf(doc, 'Lisans belgesi '+(x.ad||x.email));
+  }catch(e){ console.error(e); toast('Belge oluşturulamadı') }
 }
 async function adminRefresh(){ S.adm = await adminLoad(); render() }
 
@@ -1233,6 +1276,7 @@ document.addEventListener('click', async e=>{
     const g = $('#lgym') ? $('#lgym').checked : (am==='gym' || (!!ex && ex.gym!==false)), sh = $('#lsaha') ? $('#lsaha').checked : (am==='saha' || (!!ex && ex.saha!==false)); if(!g&&!sh) return toast('En az bir uygulama seç');
     const {error}=await sb.from('lisanslar').upsert({email:em, ad:$('#lad').value.trim(), bitis: sv==='d7' ? addDays(today(),7) : addMonths(today(),ay), aktif:true, notlar:($('#lnot').value.trim() || (sv==='d7'?'7 gün ücretsiz deneme':'')), gym:g, saha:sh});
     if(error) return toast('Kaydedilemedi: '+error.message); toast('Lisans verildi ✓'); return adminRefresh() }
+  if (t.dataset.lpdf){ return printLicense(t.dataset.lpdf) }
   if (t.dataset.lext){ const x=(S.adm||[]).find(r=>r.email===t.dataset.lext); const base = x.bitis>today()? x.bitis : today();
     const n=t.dataset.n; const upd={bitis: n==='d7' ? addDays(base,7) : addMonths(base,+n), aktif:true}; if(n!=='d7') upd.notlar='Ücretli lisans'; const {error}=await sb.from('lisanslar').update(upd).eq('email',x.email); if(error) return toast(error.message); toast('Uzatıldı ✓'); return adminRefresh() }
   if (t.dataset.lprod){ const x=(S.adm||[]).find(r=>r.email===t.dataset.lprod), k=t.dataset.k; const {error}=await sb.from('lisanslar').update({[k]: x[k]===false}).eq('email',x.email); if(error) return toast(error.message); return adminRefresh() }
@@ -1268,7 +1312,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV = '18';
+const APPV = '19';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;
