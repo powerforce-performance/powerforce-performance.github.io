@@ -18,11 +18,13 @@
     const mv = {}; Object.keys(P).forEach(k => mv[k] = []);
     const ev = sc.ev.map(e => ({ k: e[0], t0: e[1], t1: e[2], a: e[3], b: e[4], o: e[5] || {} })).sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
     ev.forEach(e => { if (e.k === 'move' || e.k === 'dribble') mv[e.a] && mv[e.a].push(e) });
-    Object.keys(mv).forEach(k => { let cur = P[k].pos; mv[k].forEach(e => { e.frm = cur; cur = e.b }) });
+    Object.keys(mv).forEach(k => { let cur = P[k].pos; mv[k].forEach(e => { e.frm = cur; if (e.o.path) { e.pts = smooth([cur].concat(e.o.path, [e.b])); e.cum = cumLen(e.pts) } cur = e.b }) });
     sc._P = P; sc._mv = mv; sc._ev = ev; sc._p = 1; sc._hd = {};
     const pp = (pid, t) => ppos(sc, pid, t);
-    sc._bev = ev.filter(e => e.k === 'pass' || e.k === 'shot' || e.k === 'dribble');
-    sc._bev.forEach(e => { if (e.k !== 'dribble') { e.pa = typeof e.a === 'string' ? pp(e.a, e.t0) : e.a; e.pb = typeof e.b === 'string' ? pp(e.b, e.t1) : e.b } });
+    sc._bev = ev.filter(e => e.k === 'pass' || e.k === 'shot' || (e.k === 'dribble' && (!sc.v || e.o.bid)));
+    sc._bev.forEach(e => { e.bid = e.o.bid || 'b'; if (e.k !== 'dribble') { e.pa = typeof e.a === 'string' ? pp(e.a, e.t0) : e.a; e.pb = typeof e.b === 'string' ? pp(e.b, e.t1) : e.b } });
+    sc._b0 = Array.isArray(sc.b0) ? sc.b0 : (sc.b0 != null ? [['b', sc.b0]] : []);
+    const ids = new Set(sc._b0.map(x => x[0])); sc._bev.forEach(e => ids.add(e.bid)); sc._bids = [...ids];
     // her adımın olayı (oku vurgulamak için)
     sc._stepEv = (sc.steps || []).map(s => ev.find(e => Math.abs(e.t0 - s[0]) < 0.011 && e.o.show !== false && (e.k !== 'move' || sc.steps.length)) || null);
     return sc;
@@ -33,16 +35,27 @@
       if (t >= e.t1) cur = e.b;
       else if (t >= e.t0) {
         const u = ease((t - e.t0) / Math.max(1e-6, e.t1 - e.t0));
+        if (e.pts) return atLen(e.pts, e.cum, u);
         if (e.o.via) { const a = e.frm, c = e.o.via, b = e.b; return [(1 - u) ** 2 * a[0] + 2 * u * (1 - u) * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * c[1] + u * u * b[1]] }
         return lerp(e.frm, e.b, u);
       } else break;
     }
     return cur;
   }
-  function bpos(sc, t) {
+  function smooth(P) {            // Catmull-Rom ile yumuşak yol
+    if (P.length < 3) return P; const out = [];
+    for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+      for (let k = 0; k < 8; k++) { const t = k / 8, t2 = t * t, t3 = t2 * t;
+        out.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+                  0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]) } }
+    out.push(P[P.length - 1]); return out }
+  function cumLen(P) { const c = [0]; for (let i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return c }
+  function atLen(P, C, u) { const L = C[C.length - 1] * u; let i = 1; while (i < C.length - 1 && C[i] < L) i++; const s0 = C[i - 1], s1 = C[i], f = s1 > s0 ? (L - s0) / (s1 - s0) : 0; return lerp(P[i - 1], P[i], Math.max(0, Math.min(1, f))) }
+  function bpos(sc, t, bid) {
+    if (bid === undefined) bid = 'b';
     let last = null;
-    for (const e of sc._bev) { if (t >= e.t0) last = e; else break }
-    if (!last) { const h = sc.b0; if (h == null) return null; const p = typeof h === 'string' ? ppos(sc, h, t) : h; return [p[0] + 0.45, p[1] - 0.2, 0] }
+    for (const e of sc._bev) { if (e.bid !== bid) continue; if (t >= e.t0) last = e; else break }
+    if (!last) { const z = sc._b0.find(x => x[0] === bid), h = z ? z[1] : null; if (h == null) return null; const p = typeof h === 'string' ? ppos(sc, h, t) : h; return [p[0] + 0.45, p[1] - 0.2, 0] }
     if (last.k === 'dribble') { const p = ppos(sc, last.a, t); return [p[0] + 0.55, p[1] + 0.2 * Math.sin(t * 9), 0] }
     if (t < last.t1) { const u = (t - last.t0) / Math.max(1e-6, last.t1 - last.t0); const q = lerp(last.pa, last.pb, u); const d = Math.hypot(last.pb[0] - last.pa[0], last.pb[1] - last.pa[1]); return [q[0], q[1], last.o.loft ? 4 * u * (1 - u) * 0.18 * d : 0] }
     if (last.k === 'shot') return [last.pb[0], last.pb[1], 0];
@@ -99,22 +112,37 @@
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; for (let i = 1; i < 8; i++) { line([[x, y - hw + 2 * hw * i / 8], [x - face * d2, y - hw + 2 * hw * i / 8]]); ctx.stroke() } for (let i = 1; i < 4; i++) { line([[x - face * d2 * i / 4, y - hw], [x - face * d2 * i / 4, y + hw]]); ctx.stroke() } ctx.restore();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? Math.max(2.5, u * .2) : Math.max(2, u * .16); line(net); ctx.stroke();
         ctx.lineWidth = big ? Math.max(4, u * .3) : Math.max(3, u * .24); line([[x, y - hw], [x, y + hw]]); ctx.stroke() }
+      else if (k === 'lab') { const q = P(a[1], a[2]), fs = Math.max(11, Math.round(u * .75)); ctx.font = `800 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const w = Math.max(fs * 1.5, ctx.measureText(a[3]).width + fs * .7), h = fs * 1.45; ctx.fillStyle = 'rgba(18,24,34,0.9)'; rr(ctx, q[0] - w / 2, q[1] - h / 2, w, h, h / 2.2); ctx.fill();
+        ctx.strokeStyle = '#f3a712'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#f3a712'; ctx.fillText(a[3], q[0], q[1] + 1) }
       else items.push([P(a[1], a[2])[1], 0, a]);
     });
     // oklar (tüm akış soluk, şu anki adım parlak)
     const curEv = o.step != null && sc._stepEv ? sc._stepEv[o.step] : null;
     if (o.arrows !== false) {
       let n = 0; const placed = [];
+      if (sc.v === 2) {               // v2: yalnızca o an olan hareketler (temiz akış); küçük resimde ilk tur
+        const live = o.arrows === 'faint';
+        sc._ev.forEach(e => {
+          if (e.o.show === false) return;
+          let al;
+          if (live) { if (t < e.t0 - 0.35 || t > e.t1 + 0.45) return; al = t < e.t0 ? 0.45 : t <= e.t1 ? 1 : Math.max(0, 1 - (t - e.t1) / 0.45) }
+          else { if (e.t0 >= (sc.cyc || 1e9)) return; al = 0.95 }
+          const hot = live && t >= e.t0 && t <= e.t1;
+          if (e.k === 'pass' || e.k === 'shot') { n++; arrow(ctx, P, s, u, e.pa, e.pb, e.k, live ? null : n, null, false, placed, al, hot) }
+          else if (e.frm && (e.frm[0] !== e.b[0] || e.frm[1] !== e.b[1])) arrow(ctx, P, s, u, e.frm, e.b, e.k, null, e.o.via, e.o.sprint, placed, al * 0.95, hot, e.pts);
+        });
+      } else
       sc._ev.forEach(e => {
         if (e.o.show === false) return;
         const hot = e === curEv, faint = o.arrows === 'faint' && !hot;
         if (e.k === 'pass' || e.k === 'shot') { n++; arrow(ctx, P, s, u, e.pa, e.pb, e.k, n, null, false, placed, faint ? 0.35 : 1, hot) }
-        else if (e.frm && (e.frm[0] !== e.b[0] || e.frm[1] !== e.b[1])) arrow(ctx, P, s, u, e.frm, e.b, e.k, null, e.o.via, e.o.sprint, placed, faint ? 0.3 : 0.9, hot);
+        else if (e.frm && (e.frm[0] !== e.b[0] || e.frm[1] !== e.b[1])) arrow(ctx, P, s, u, e.frm, e.b, e.k, null, e.o.via, e.o.sprint, placed, faint ? 0.3 : 0.9, hot, e.pts);
       });
     }
     Object.keys(sc._P).forEach(pid => { const p = ppos(sc, pid, t), p2 = ppos(sc, pid, t + 0.12); const dx = p2[0] - p[0], dy = p2[1] - p[1];
       if (Math.hypot(dx, dy) > 0.02) sc._hd[pid] = Math.atan2(dy, dx); items.push([P(p[0], p[1])[1], 1, pid, p]) });
-    const b = bpos(sc, t); if (b) items.push([P(b[0], b[1])[1] + 0.5, 2, b]);
+    (sc._bids.length ? sc._bids : ['b']).forEach(bid => { const b = bpos(sc, t, bid); if (b) items.push([P(b[0], b[1])[1] + 0.5, 2, b]) });
     items.sort((a, c) => a[0] - c[0] || a[1] - c[1]);
     items.forEach(it => {
       if (it[1] === 0) eqDraw(ctx, P, u, it[2]);
@@ -147,7 +175,7 @@
       ctx.font = `700 ${Math.round(fs * .8)}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#f3a712';
       ctx.fillText(S.length ? (i != null && i >= 0 ? `ADIM ${i + 1} / ${S.length}` : 'BAŞLANGIÇ DİZİLİŞİ') : 'AKIŞ', pad, ch - ft + pad * .6);
       ctx.font = `600 ${fs}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#fff';
-      const txt = S.length ? (i != null && i >= 0 ? S[i][1] : 'Oyuncular yerini alır · ' + (S[0] ? S[0][1] : '')) : 'Oyuncular okların gösterdiği yönde hareket eder.';
+      const txt = S.length ? (i != null && i >= 0 ? S[i][1] : (sc.v === 2 ? 'Başlangıç: oyuncular yerinde, top ' + (sc._b0.length > 1 ? sc._b0.length + ' grupta' : 'ilk oyuncuda') + '.' : 'Oyuncular yerini alır · ' + (S[0] ? S[0][1] : ''))) : 'Oyuncular okların gösterdiği yönde hareket eder.';
       wrap(ctx, txt.charAt(0).toUpperCase() + txt.slice(1), pad, ch - ft + pad * .6 + fs * 1.25, cw - 2 * pad, fs * 1.25, 2);
       if (sc.eq) { ctx.font = `500 ${Math.round(fs * .72)}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#9fb0c2';
         const eqs = Object.entries(sc.eq).map(([k, v]) => k === 'top' ? 'top' : v + ' ' + k).join(' · '); ctx.fillText('Malzeme: ' + eqs, pad, ch - pad * .6 - fs * .8) } }
@@ -180,7 +208,7 @@
       ctx.fillStyle = '#2346a8'; ctx.strokeStyle = '#0f2466'; ctx.lineWidth = 1.5; rr(ctx, gx - u * .5, gy - u * .2, u, u * .4, u * .18); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#3a63d6'; ctx.beginPath(); ctx.arc(gx, gy, u * .2, 0, 7); ctx.fill();
     } else if (k === 'hurdle') {  // mini engel: çubuk + iki ayak
-      const a2 = P(a[1], a[2] - .45), b2 = P(a[1], a[2] + .45);
+      const hz = a[3] === 'h', a2 = hz ? P(a[1] - .45, a[2]) : P(a[1], a[2] - .45), b2 = hz ? P(a[1] + .45, a[2]) : P(a[1], a[2] + .45);
       ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = u * .2; ctx.beginPath(); ctx.moveTo(a2[0] + 3, a2[1] + 3); ctx.lineTo(b2[0] + 3, b2[1] + 3); ctx.stroke();
       ctx.strokeStyle = '#ffd21e'; ctx.lineWidth = u * .18; ctx.beginPath(); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
       ctx.fillStyle = '#c99a00'; [a2, b2].forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], u * .15, 0, 7); ctx.fill() });
@@ -203,10 +231,11 @@
       ctx.fillStyle = '#121a24'; ctx.fillText(Pl.lab, gx, ty + 1) }
   }
 
-  function arrow(ctx, P, s, u, a, b, kind, n, via, sprint, placed, alpha, hot) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.6) return;
-    const N = Math.max(8, Math.round(L * 3)), pts = [];
-    for (let i = 0; i <= N; i++) { const t2 = i / N; pts.push(via ? [(1 - t2) ** 2 * a[0] + 2 * t2 * (1 - t2) * via[0] + t2 * t2 * b[0], (1 - t2) ** 2 * a[1] + 2 * t2 * (1 - t2) * via[1] + t2 * t2 * b[1]] : lerp(a, b, t2)) }
+  function arrow(ctx, P, s, u, a, b, kind, n, via, sprint, placed, alpha, hot, path) {
+    let L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.6 && !path) return;
+    let N = Math.max(8, Math.round(L * 3)), pts = [];
+    if (path) { const C = cumLen(path); L = C[C.length - 1]; if (L < 0.6) return; N = Math.max(16, Math.round(L * 3)); for (let i = 0; i <= N; i++) pts.push(atLen(path, C, i / N)) }
+    else for (let i = 0; i <= N; i++) { const t2 = i / N; pts.push(via ? [(1 - t2) ** 2 * a[0] + 2 * t2 * (1 - t2) * via[0] + t2 * t2 * b[0], (1 - t2) ** 2 * a[1] + 2 * t2 * (1 - t2) * via[1] + t2 * t2 * b[1]] : lerp(a, b, t2)) }
     const cut = Math.min(0.12, 0.9 / L); let Q = pts.slice(Math.floor(N * cut), Math.max(Math.floor(N * cut) + 2, Math.floor(N * (1 - cut * 1.3))));
     if (kind === 'dribble') Q = Q.map((p, i) => { const q = Q[Math.min(i + 1, Q.length - 1)], q0 = Q[Math.max(i - 1, 0)], dx = q[0] - q0[0], dy = q[1] - q0[1], nn = Math.hypot(dx, dy) || 1, off = 0.35 * Math.sin(i * 1.5) * (i > Q.length - 4 ? 0 : 1); return [p[0] - dy / nn * off, p[1] + dx / nn * off] });
     const sp = Q.map(p => P(p[0], p[1])), col = sprint ? AC.sprint : AC[kind];

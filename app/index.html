@@ -183,7 +183,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .sahne-bar button{background:#16202c;color:#f3f4f6;border:1px solid #2a3a4c;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;min-width:40px}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=20"></script>
+<script src="../Saha_Gorseller/sahne.js?v=21"></script>
 </head>
 <body>
 <header>
@@ -222,7 +222,7 @@ const I18N = {
 "Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.":"Image is representative (similar base movement). Follow the steps below.","Hangi uygulama?":"Which app?","Hazır test paketi ekle":"Add test battery",
 "Henüz lisans yok.":"No licences yet.","Henüz sporcu yok.":"No athletes yet.","Henüz test kaydı yok.":"No test records yet.","Henüz test yok.":"No tests yet.","Her test için en iyi denemeyi yazın.":"Write the best trial for each test.",
 "Hesabın açıldı ✓":"Your account is open ✓","Hesap:":"Account:","Hiç değer girilmedi":"No values entered","Hiçbiri":"None","Kaldı":"Failed","Kaldır":"Remove","Kategori seç ya da arama yaz.":"Choose a category or type a search.",
-"Kaydedildi ✓":"Saved ✓","Kaydedilemedi:":"Could not save:","Kaydet":"Save","Kayıtlı program yok.":"No saved programs.","Kağıda yazılacak sporcular":"Athletes on the sheet","Kurallar / uygulama":"Rules / execution","Kütüphaneden":"From library",
+"Kaydedildi ✓":"Saved ✓","Kaydedilemedi:":"Could not save:","Kaydet":"Save","Kayıtlı program yok.":"No saved programs.","Kağıda yazılacak sporcular":"Athletes on the sheet","Kurallar / uygulama":"Rules / execution","Uygulanışı":"How to run","Kütüphaneden":"From library",
 "Lisans almak ya da uzatmak için":"To get or extend a licence","Lisans için:":"For a licence:","Lisans süreniz doldu":"Your licence has expired","Lisans verildi ✓":"Licence granted ✓","Lisans yönetimi":"Licence management","Lisansınız yok":"You have no licence",
 "Liste alınamadı":"Could not load list","MD günü":"MD day","Mevki":"Position","Nasıl yapılır":"How to perform","Ne ölçer":"What it measures","Normlar":"Norms","Not":"Note","Not (ödeme vb.)":"Note (payment etc.)","Not (ör. A1-A2 süperset)":"Note (e.g. A1-A2 superset)",
 "Oyuncu sayısı":"Players","PDF hazırlanıyor…":"Preparing PDF…","PDF indirildi:":"PDF downloaded:","PDF oluşturulamadı":"PDF could not be created","PDF oluşturulamadı – internet bağlantını kontrol et":"PDF could not be created – check your connection",
@@ -431,8 +431,7 @@ function libHTML(){
     const cats=[...new Set(d.items.map(x=>x.k))];
     fl = `<input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
      <select data-f="cat">${opt(cats,f.cat,'Tüm kategoriler')}</select>
-     <select data-f="md">${opt([...MDS,'MD'],f.md,'Tüm MD günleri')}</select>
-     <div class="full qcat">${[['Maç ısınması','🏟 Maç ısınması'],['Isınma','🔥 Antrenman ısınması'],['Sürat','⚡ Sürat'],['Çeviklik / Yön değiştirme','↯ Çeviklik'],['Pas drili','⚽ Pas drili'],['Mevkiye özel bireysel','👤 Mevkiye özel']].map(([c,l])=>`<button class="btn qc${f.cat===c?' on':''}" data-qcat="${c}">${l}</button>`).join('')}</div>`;
+     <select data-f="md">${opt([...MDS,'MD'],f.md,'Tüm MD günleri')}</select>`;
   }
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
@@ -453,7 +452,7 @@ function detail(c){
     ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div>':(im?thumb(m,x):'')}
     ${m==='gym'&&x.rp?'<div class="en">Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.</div>':''}
     ${x.ht?`<div class="how"><b>Nasıl yapılır</b>${esc(x.ht)}</div>`:''}
-    ${x.nt?`<div class="steps">${esc(x.nt)}</div>`:''}${m==='saha'&&x.ru?`<h4 style="margin:12px 0 4px">Kurallar / uygulama</h4><div class="steps">${esc(x.ru)}</div>`:''}
+    ${x.nt?`<div class="steps">${esc(x.nt)}</div>`:''}${m==='saha'&&x.ru?`<h4 style="margin:12px 0 4px">Uygulanışı</h4><div class="steps">${esc(x.ru)}</div>`:''}
     ${m==='saha'&&x.mq!=null&&S.data.saha.mp?`<h4 style="margin:12px 0 4px">${esc((x.md||[])[0]||'')} günü nasıl uygulanır?</h4><div class="steps" style="background:#DDF3F1">${esc(S.data.saha.mp[x.mq]||'')}</div>`:''}
     ${m==='saha'&&x.pr?`<h4 style="margin:12px 0 4px">İlerleme</h4><div class="steps">${esc(x.pr)}</div>`:''}${m==='saha'&&x.co?`<h4 style="margin:12px 0 4px">Antrenör notu</h4><div class="steps">${esc(x.co)}</div>`:''}
     <div class="kv">${rows.filter(r=>r[1]).map(r=>`<div>${esc(r[0])}</div><div>${esc(r[1])}</div>`).join('')}</div>
@@ -1315,7 +1314,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV = '20';
+const APPV = '21';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;
