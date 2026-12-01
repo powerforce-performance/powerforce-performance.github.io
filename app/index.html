@@ -50,6 +50,7 @@ canvas[data-sc]{width:100%;height:auto;aspect-ratio:16/10;display:block;backgrou
 .nm{font-weight:700;line-height:1.25}
 .en{color:var(--mut);font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
+.qcat{display:flex;flex-wrap:wrap;gap:6px}.qcat .qc{font-size:12px;padding:6px 10px;border-radius:16px;background:#FCE9C8;color:#6b4526;border:1px solid #F1D29B}.qcat .qc.on{background:#E4572E;color:#fff;border-color:#E4572E}.qcat .qc:first-child{font-weight:800}
 .chip{font-size:11px;background:#FCE9C8;color:#6b4526;border-radius:6px;padding:2px 6px}
 .chip.r{background:#DDF3F1;color:var(--teal);font-weight:700}
 .acts{display:flex;gap:6px;margin-top:auto;padding-top:4px}
@@ -182,7 +183,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .sahne-bar button{background:#16202c;color:#f3f4f6;border:1px solid #2a3a4c;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;min-width:40px}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js"></script>
+<script src="../Saha_Gorseller/sahne.js?v=20"></script>
 </head>
 <body>
 <header>
@@ -251,7 +252,7 @@ const I18N = {
 "NASIL YAPILIR:":"HOW TO PERFORM:","Görsel yok · Nasıl yapılır için dokun":"No image · tap for how-to","SAHA · yalnızca video ▶":"FIELD · video only ▶","Testi kaydet":"Save test","sürüm":"version","—":"—",
 "Hazır programlar":"Ready programs","Programa yükle":"Load into program","Programa yüklendi ✓":"Loaded into program ✓","Mevki seç":"Choose position","Seans":"Session","Sıra":"Order","Notlar":"Notes","Ne zaman":"When","Nedir":"What","Nasıl":"How","Gün kartları":"Day cards",
 "Hangi egzersiz grubu hangi gün?":"Which exercise group on which day?","ANA = günün ana işi · UYGUN = yapılabilir · AZ = düşük doz · YOK = yapılmaz":"MAIN = main work of the day · OK = can be done · LOW = low dose · NO = not done","Haftanın planı":"Weekly plan","Gün":"Day","Saha":"Field","Gym":"Gym",
-"Program taslağında egzersiz var. Bu seans yerine yüklensin mi?":"Your program draft has exercises. Replace it with this session?","Dil":"Language","📷 Fotoğraf / logo ekle": "📷 Add photo / logo", "Fotoğraf / logo ekle": "Add photo / logo", "Sporcu seç, hazır paket seç ve değerleri gir. Sonuç, LSI ve değerlendirme otomatik hesaplanır; kayıt": "Select the athlete and battery, then enter values. Result, LSI and rating are calculated automatically; the record goes to", "na ve sporcunun gelişim grafiğine düşer.": "and to the athlete's progress chart.", "sekmesinden giriş yap.": "tab to enter.", "ile ekle.": "to add one.", "Test oturumları": "Test sessions", "Aerobik koşu / Tempo": "Aerobic running / Tempo", "Bitiricilik / Şut": "Finishing / Shooting", "Dar alan oyunu (SSG)": "Small-sided game (SSG)", "Entegre devre (fiziksel + teknik + bitiriş)": "Integrated circuit (physical + technical + finishing)", "Geniş alan oyunu (LSG)": "Large-sided game (LSG)", "Geçiş oyunu": "Transition game", "HIIT (yüksek şiddetli aralıklı koşu)": "HIIT (high-intensity interval running)", "Isınma": "Warm-up", "Orta alan oyunu (MSG)": "Medium-sided game (MSG)", "Pas drili": "Passing drill", "Rondo": "Rondo", "Saha testi": "Field test", "Sahaya dönüş (sakatlık sonrası)": "Return to play (after injury)", "Sürat": "Speed", "Sürat dayanıklılığı / Tekrarlı sprint": "Speed endurance / Repeated sprint", "Taktik faz çalışması": "Tactical phase work", "Telafi (top-up, oynamayanlar)": "Top-up (non-starters)", "Topa sahip olma / Pozisyon oyunu": "Possession / Positional game", "Toparlanma": "Recovery", "Çeviklik / Yön değiştirme": "Agility / Change of direction","SPORCULAR":"ATHLETES","TESTLER":"TESTS","REHBER":"GUIDES","⬇ Programa yükle":"⬇ Load into program","Haftanın planı":"Weekly plan",
+"Program taslağında egzersiz var. Bu seans yerine yüklensin mi?":"Your program draft has exercises. Replace it with this session?","Dil":"Language","📷 Fotoğraf / logo ekle": "📷 Add photo / logo", "Fotoğraf / logo ekle": "Add photo / logo", "Sporcu seç, hazır paket seç ve değerleri gir. Sonuç, LSI ve değerlendirme otomatik hesaplanır; kayıt": "Select the athlete and battery, then enter values. Result, LSI and rating are calculated automatically; the record goes to", "na ve sporcunun gelişim grafiğine düşer.": "and to the athlete's progress chart.", "sekmesinden giriş yap.": "tab to enter.", "ile ekle.": "to add one.", "Test oturumları": "Test sessions", "Aerobik koşu / Tempo": "Aerobic running / Tempo", "Bitiricilik / Şut": "Finishing / Shooting", "Dar alan oyunu (SSG)": "Small-sided game (SSG)", "Entegre devre (fiziksel + teknik + bitiriş)": "Integrated circuit (physical + technical + finishing)", "Geniş alan oyunu (LSG)": "Large-sided game (LSG)", "Geçiş oyunu": "Transition game", "HIIT (yüksek şiddetli aralıklı koşu)": "HIIT (high-intensity interval running)", "Isınma": "Warm-up", "Orta alan oyunu (MSG)": "Medium-sided game (MSG)", "Pas drili": "Passing drill", "Rondo": "Rondo", "Saha testi": "Field test", "Sahaya dönüş (sakatlık sonrası)": "Return to play (after injury)", "Sürat": "Speed", "Sürat dayanıklılığı / Tekrarlı sprint": "Speed endurance / Repeated sprint", "Taktik faz çalışması": "Tactical phase work", "Telafi (top-up, oynamayanlar)": "Top-up (non-starters)", "Topa sahip olma / Pozisyon oyunu": "Possession / Positional game", "Toparlanma": "Recovery", "Çeviklik / Yön değiştirme": "Agility / Change of direction","Maç ısınması":"Match warm-up","Mevkiye özel bireysel":"Position-specific individual","🏟 Maç ısınması":"🏟 Match warm-up","🔥 Antrenman ısınması":"🔥 Training warm-up","⚡ Sürat":"⚡ Speed","↯ Çeviklik":"↯ Agility","⚽ Pas drili":"⚽ Passing drill","👤 Mevkiye özel":"👤 Position-specific","Maç günü · maç ısınması":"Match day · match warm-up","Maç günü":"Match day","SPORCULAR":"ATHLETES","TESTLER":"TESTS","REHBER":"GUIDES","⬇ Programa yükle":"⬇ Load into program","Haftanın planı":"Weekly plan",
 "Hamstring":"Hamstring","Kasık":"Groin","Ayak bileği":"Ankle","Baldır":"Calf","Aşil":"Achilles",
 };
 const I18R = [
@@ -430,7 +431,8 @@ function libHTML(){
     const cats=[...new Set(d.items.map(x=>x.k))];
     fl = `<input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
      <select data-f="cat">${opt(cats,f.cat,'Tüm kategoriler')}</select>
-     <select data-f="md">${opt(MDS,f.md,'Tüm MD günleri')}</select>`;
+     <select data-f="md">${opt([...MDS,'MD'],f.md,'Tüm MD günleri')}</select>
+     <div class="full qcat">${[['Maç ısınması','🏟 Maç ısınması'],['Isınma','🔥 Antrenman ısınması'],['Sürat','⚡ Sürat'],['Çeviklik / Yön değiştirme','↯ Çeviklik'],['Pas drili','⚽ Pas drili'],['Mevkiye özel bireysel','👤 Mevkiye özel']].map(([c,l])=>`<button class="btn qc${f.cat===c?' on':''}" data-qcat="${c}">${l}</button>`).join('')}</div>`;
   }
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
@@ -643,8 +645,8 @@ const addMonths = (d,n) => { const x=new Date(d); x.setMonth(x.getMonth()+n); re
 const today = () => new Date().toISOString().slice(0,10);
 const appMode = () => APPMODE==='all' ? S.mode : APPMODE;          // v15: lisans ve sporcu kayıtları uygulamaya göre ayrı
 const recMode = r => r.mode || 'gym';
-const MDT = {'MD-4':'Intensive · mekanik','MD-3':'Extensive · lokomotor','MD-2':'Hız','MD-1':'Aktivasyon','MD+1':'Toparlanma / telafi','MD+2':'Telafi / test'};
-const MDTL = {'MD-4':'Intensive · mekanik yük (ivmelenme, fren, yön değiştirme)','MD-3':'Extensive · lokomotor yük (geniş alan, yüksek hız koşusu)','MD-2':'Hız · kısa, keskin, düşük hacim','MD-1':'Aktivasyon · reaksiyon, çok düşük hacim','MD+1':'Toparlanma / oynamayanlara telafi','MD+2':'Telafi / test günü'};
+const MDT = {'MD-4':'Intensive · mekanik','MD-3':'Extensive · lokomotor','MD-2':'Hız','MD-1':'Aktivasyon','MD+1':'Toparlanma / telafi','MD+2':'Telafi / test','MD':'Maç günü'};
+const MDTL = {'MD-4':'Intensive · mekanik yük (ivmelenme, fren, yön değiştirme)','MD-3':'Extensive · lokomotor yük (geniş alan, yüksek hız koşusu)','MD-2':'Hız · kısa, keskin, düşük hacim','MD-1':'Aktivasyon · reaksiyon, çok düşük hacim','MD+1':'Toparlanma / oynamayanlara telafi','MD+2':'Telafi / test günü','MD':'Maç günü · maç ısınması'};
 function adminHTML(){
   const am=appMode(), ALL=S.adm||[], t=today();
   const L=ALL.filter(x=> am==='saha' ? x.saha!==false : x.gym!==false);
@@ -1234,6 +1236,7 @@ document.addEventListener('click', async e=>{
   if (t.id==='cls'){ return $('#sheet').classList.remove('on') }
   if (t.id==='more'){ S.limit+=60; return render() }
   if (t.id==='moreF'){ S.more=!S.more; return render() }
+  if (t.dataset.qcat){ const f=S.f.saha; f.cat = f.cat===t.dataset.qcat ? '' : t.dataset.qcat; S.limit=40; return render() }
   if (t.id==='clrF'){ const f=S.f[S.mode]; Object.keys(f).forEach(k=>f[k]=''); S.limit=40; return render() }
   if (t.dataset.mv||t.dataset.rm){ const i=+t.closest('.pi').dataset.i, d=draft();
     if (t.dataset.rm){ d.items.splice(i,1); if(!d.items.length){ saveDraft(emptyDraft()); S.athOther=0; toast('Program boşaldı – başlık bilgileri sıfırlandı'); return render() } } else { const j=i+(+t.dataset.mv); if(j<0||j>=d.items.length) return; [d.items[i],d.items[j]]=[d.items[j],d.items[i]] }
@@ -1312,7 +1315,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV = '19';
+const APPV = '20';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;

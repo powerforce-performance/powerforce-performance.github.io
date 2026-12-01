@@ -6,7 +6,7 @@
     G: ['#ff8214', '#a84f05', '#1e1e1e'], K: ['#2a2a30', '#0a0a0c', '#fff'], P: ['#8c46be', '#5a2882', '#fff'], N: ['#3cc878', '#1e8246', '#1e1e1e'] };
   const CONE = { o: ['#ff7a1a', '#c44f00'], y: ['#ffd21e', '#b38f00'], b: ['#2f86ee', '#1452a8'], r: ['#e0313b', '#951820'], w: ['#f5f5f5', '#a0a0a0'] };
   const AC = { pass: '#ffe14d', shot: '#ff4b3e', move: '#ffffff', dribble: '#ffffff', sprint: '#ffa030' };
-  const SPEED = 0.7, HOLD = 1.6, REPS = 2;
+  const SPEED = 0.4, HOLD = 1.6, REPS = 2;
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   const rgb = c => Array.isArray(c) ? `rgb(${c[0]},${c[1]},${c[2]})` : c;
@@ -127,7 +127,7 @@
     // zemin yazıları
     ctx.font = `600 ${Math.max(10, Math.round(R * 0.026))}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const anyLab = Object.values(sc._P).some(q => q.lab);
-    (sc.n || []).forEach(([x, y, tx]) => { if (tx.length > 26 || (anyLab && tx.trim().length <= 2)) return; const q = P(x, y), w = ctx.measureText(tx).width + 10, h2 = Math.max(16, R * .04); ctx.fillStyle = 'rgba(18,24,34,0.88)'; rr(ctx, q[0] - w / 2, q[1] - h2 / 2, w, h2, 4); ctx.fill(); ctx.fillStyle = '#ffeb96'; ctx.fillText(tx, q[0], q[1]) });
+    (sc.n || []).forEach(([x, y, tx]) => { if (tx.length > 26 || (anyLab && tx.trim().length <= 2)) return; const q = P(x, y), w = ctx.measureText(tx).width + 10, h2 = Math.max(16, R * .04); q[0] = Math.max(w / 2 + 30, Math.min(cw - w / 2 - 4, q[0])); ctx.fillStyle = 'rgba(18,24,34,0.88)'; rr(ctx, q[0] - w / 2, q[1] - h2 / 2, w, h2, 4); ctx.fill(); ctx.fillStyle = '#ffeb96'; ctx.fillText(tx, q[0], q[1]) });
     // ölçüler
     if (!sc.hd) { ctx.font = `700 ${Math.max(10, Math.round(R * 0.026))}px Inter,system-ui,sans-serif`;
       const dim = (tx, x, y) => { const w = ctx.measureText(tx).width + 10, h2 = Math.max(16, R * .042); ctx.fillStyle = 'rgba(18,24,34,0.9)'; rr(ctx, x - w / 2, y - h2 / 2, w, h2, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(tx, x, y) };
@@ -234,7 +234,7 @@
     opt = opt || {};
     const c = document.createElement('canvas'), ctx = c.getContext('2d'); el.innerHTML = ''; el.appendChild(c);
     const bar = document.createElement('div'); bar.className = 'sahne-bar';
-    bar.innerHTML = '<button data-k="p" aria-label="Duraklat">❚❚</button><button data-k="b" aria-label="Önceki adım">‹</button><button data-k="f" aria-label="Sonraki adım">›</button><input type="range" min="0" max="1000" value="0" aria-label="Zaman"><button data-k="s">0,7x</button>';
+    bar.innerHTML = '<button data-k="p" aria-label="Duraklat">❚❚</button><button data-k="b" aria-label="Önceki adım">‹</button><button data-k="f" aria-label="Sonraki adım">›</button><input type="range" min="0" max="1000" value="0" aria-label="Zaman">';
     el.appendChild(bar);
     const rng = bar.querySelector('input'); let t = -0.6, play = true, last = null, rep = 1, hold = 0, spd = SPEED;
     const fit = () => { const w = el.clientWidth || 380, dpr = window.devicePixelRatio || 1; const hmax = opt.maxH || Math.max(420, (window.innerHeight || 800) * 0.82);
@@ -245,7 +245,7 @@
     bar.onclick = e => { const k = e.target.dataset.k; if (!k) return;
       if (k === 'p') { play = !play; e.target.textContent = play ? '❚❚' : '▶'; if (play && t >= sc.T) { t = -0.4 } }
       if (k === 'b') jump(-1); if (k === 'f') jump(1);
-      if (k === 's') { spd = spd === SPEED ? 0.4 : spd === 0.4 ? 1 : SPEED; e.target.textContent = String(spd).replace('.', ',') + 'x' } };
+      };
     rng.oninput = () => { t = rng.value / 1000 * sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' };
     const loop = ts => {
       if (!c.isConnected) return;
