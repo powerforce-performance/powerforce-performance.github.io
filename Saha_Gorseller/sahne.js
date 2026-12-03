@@ -106,7 +106,13 @@
       else if (k === 'ladder') { const [, x, y, L, hz] = a; ctx.strokeStyle = '#ffd21e'; ctx.lineWidth = Math.max(1.4, u * 0.1); const w2 = 0.3;
         if (hz) { line([[x, y - w2], [x + L, y - w2]]); ctx.stroke(); line([[x, y + w2], [x + L, y + w2]]); ctx.stroke(); for (let i = 0; i <= L / 0.5; i++) { line([[x + i * .5, y - w2], [x + i * .5, y + w2]]); ctx.stroke() } }
         else { line([[x - w2, y], [x - w2, y + L]]); ctx.stroke(); line([[x + w2, y], [x + w2, y + L]]); ctx.stroke(); for (let i = 0; i <= L / 0.5; i++) { line([[x - w2, y + i * .5], [x + w2, y + i * .5]]); ctx.stroke() } } }
-      else if (k === 'goal') { const [, x, y, face, gw] = a; const big = gw > 3, dp = big ? 2 : 1.1, k2 = big ? 1 : Math.max(1, u / s * 1.6), hw = gw * k2 / 2, d2 = dp * (big ? 1 : k2 * 0.7);
+      else if (k === 'goal') { const [, x, y, face, gw, ori] = a; const big = gw > 3, dp = big ? 2 : 1.1, k2 = big ? 1 : Math.max(1, u / s * 1.6), hw = gw * k2 / 2, d2 = dp * (big ? 1 : k2 * 0.7);
+        if (ori === 'h') {   // kale çizgisi yatay (alanın alt / üst çizgisi): ağzı x boyunca, ağ dışarı (−face·y)
+          const net = [[x - hw, y], [x - hw, y - face * d2], [x + hw, y - face * d2], [x + hw, y]];
+          ctx.fillStyle = 'rgba(255,255,255,0.18)'; line(net); ctx.closePath(); ctx.fill();
+          ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; for (let i = 1; i < 8; i++) { line([[x - hw + 2 * hw * i / 8, y], [x - hw + 2 * hw * i / 8, y - face * d2]]); ctx.stroke() } for (let i = 1; i < 4; i++) { line([[x - hw, y - face * d2 * i / 4], [x + hw, y - face * d2 * i / 4]]); ctx.stroke() } ctx.restore();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? Math.max(2.5, u * .2) : Math.max(2, u * .16); line(net); ctx.stroke();
+          ctx.lineWidth = big ? Math.max(4, u * .3) : Math.max(3, u * .24); line([[x - hw, y], [x + hw, y]]); ctx.stroke(); return }
         const net = [[x, y - hw], [x - face * d2, y - hw], [x - face * d2, y + hw], [x, y + hw]];
         ctx.fillStyle = 'rgba(255,255,255,0.18)'; line(net); ctx.closePath(); ctx.fill();
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; for (let i = 1; i < 8; i++) { line([[x, y - hw + 2 * hw * i / 8], [x - face * d2, y - hw + 2 * hw * i / 8]]); ctx.stroke() } for (let i = 1; i < 4; i++) { line([[x - face * d2 * i / 4, y - hw], [x - face * d2 * i / 4, y + hw]]); ctx.stroke() } ctx.restore();
