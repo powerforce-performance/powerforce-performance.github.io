@@ -184,6 +184,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#3a2a10;color:#FFE0A3;border:1px solid #C9962B;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px}.demobar b{background:#C9962B;color:#1b1406;border-radius:6px;padding:2px 8px}.demobar a{margin-left:auto;background:#C9962B;color:#1b1406;font-weight:700;border-radius:8px;padding:6px 10px;text-decoration:none}.card.locked{opacity:.75}.card.locked .lockimg{display:flex;align-items:center;justify-content:center;font-size:38px;filter:grayscale(1)}
 .sahne-bar{flex-wrap:wrap;gap:6px}.sahne-bar input{flex:1 1 100%;order:-1}.sahne-bar button{flex:1;padding:8px 0;font-size:16px}
 .pricebox{background:#1b1406;color:#FFE0A3;border:1px solid #C9962B;border-radius:14px;padding:12px;margin:10px 0;text-align:left}.pricebox .ph{font-weight:800;letter-spacing:.5px;margin-bottom:8px}.prow{display:flex;align-items:center;gap:10px;background:#2a1f0c;border-radius:10px;padding:10px 12px;margin:6px 0;color:#FFE0A3;text-decoration:none}.prow b{margin-left:auto;color:#fff;font-size:16px}.prow em{font-style:normal;background:#C9962B;color:#1b1406;border-radius:8px;padding:4px 10px;font-weight:800}.pricebox .pn{font-size:12px;opacity:.85;margin-top:6px}
+.demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
 <script src="../Saha_Gorseller/sahne.js?v=35"></script>
@@ -310,7 +311,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '36';
+const APPV = '37';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -650,7 +651,7 @@ function lockHTML(title, txt){
    ${other.length?`<p>${other.map(k=>`<a class="btn bvid" href="../${k}/">${PRODN[k]} uygulamasını aç</a>`).join(' ')}</p>`:''}
    <p class="en">WhatsApp: 0544 832 37 77 · Instagram: @powerforce_athletic</p></div>`;
 }
-function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="#" data-prices="1">Lisans al</a></div>` }
+function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
 function demoLock(msg){ toast(msg||'🔒 Lisanslı sürümde açılır'); }
 function lockedCard(x){ const m=S.mode;
   return `<div class="card locked" data-lock="1"><div class="im"><div class="noimg lockimg">🔒</div></div><div class="bd"><div class="nm"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
@@ -1271,6 +1272,7 @@ document.addEventListener('change', async e=>{
 document.addEventListener('click', async e=>{
   const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2],[data-prices]'); if(!t) return;
   if (t.dataset.prices){ e.preventDefault(); return showPrices() }
+  if (t.dataset.licchk){ toast('Kontrol ediliyor…'); await checkLic(); if(licOK() && !isDemo()){ toast('Lisans tanımlı ✓ Tüm içerik açıldı'); sync && sync() } else toast('Henüz lisans tanımlanmamış'); return render() }
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
