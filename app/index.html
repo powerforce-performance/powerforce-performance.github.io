@@ -308,8 +308,8 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '32';
-const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:''}}};
+const APPV = '33';
+const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store = {
@@ -401,6 +401,7 @@ function filtered(skip){
     (m!=='gym' || !f.grp || String(x.g)===f.grp || (S.data.gym.groups[x.g]===f.grp)) &&
     (m!=='saha' || !f.cat || x.k===f.cat) &&
     (m!=='saha' || !f.rp || x.rp===f.rp) &&
+    (m!=='saha' || !f.bl || x.bl===f.bl) &&
     (!f.md || (x.md||[]).includes(f.md)) &&
     (!phInj || ((x.rh||{})[phInj]||'').split(' · ').includes(phTag)) &&
     extra.every(([k,,field,kind]) => kind==='tok' ? tokOf(x,field).includes(f[k]) : String(x[field])===f[k])
@@ -410,7 +411,7 @@ function cardHTML(x){
   const m=S.mode, im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x), on=inDraft(x.c);
   const chips = m==='gym'
     ? [x.k, x.eq, x.sr, x.i].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('') + Object.entries(x.rh||{}).filter(()=>S.f.gym.ph).slice(0,0).join('')
-    : [x.md&&x.md[0]?x.md[0]+' · '+(MDT[x.md[0]]||''):'', x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+    : [x.md&&x.md[0]?x.md[0]+' · '+(MDT[x.md[0]]||''):'', x.bl, x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
   const body = (im ? thumb(m,x) + (m==='gym' && x.rp ? '<span class="rep">temsili görsel</span>' : '') : `<div class="noimg">${esc(m==='gym' ? (x.nt || (x.ht ? 'NASIL YAPILIR:\n'+x.ht : 'Görsel yok · Nasıl yapılır için dokun')) : (x.nt || x.ru || 'SAHA · yalnızca video ▶'))}</div>`);
   const how = m==='gym' && x.ht && !vd ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
   return `<div class="card"><div class="im" data-d="${x.c}">${body}</div><div class="bd">
@@ -435,6 +436,7 @@ function libHTML(){
     fl = `<input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
      <select data-f="cat">${opt(cats,f.cat,'Tüm kategoriler')}</select>
      <select data-f="md">${opt([...MDS,'MD'],f.md,'Tüm MD günleri')}</select>
+     <select class="full" data-f="bl">${opt(['Isınma','Teknik','Kondisyon','Top tutma','Oyun','Bitiriş','Toparlanma / telafi'],f.bl,'Antrenman bloğu (hepsi)')}</select>
      <select class="full" data-f="rp">${opt([...new Set(d.items.map(x=>x.rp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`;
   }
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
@@ -453,7 +455,7 @@ function detail(c){
   const rows = m==='gym'
     ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
        ...Object.entries(x.rh||{}).map(([k,v])=>['Rehab '+k, v])]
-    : [['Maç haftası günü',(x.md||[]).join(' · ')],['Gün tipi',MDTL[(x.md||[])[0]]],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld],['Kaynak',x.src]];
+    : [['Maç haftası günü',(x.md||[]).join(' · ')],['Antrenman bloğu',x.bl],['Gün tipi',MDTL[(x.md||[])[0]]],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld],['Kaynak',x.src]];
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
     ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div>':(im?thumb(m,x):'')}
     ${m==='gym'&&x.rp?'<div class="en">Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.</div>':''}
@@ -1149,11 +1151,12 @@ function guidesHTML(){
 /* ---------- SAHA rehber: yaş grubu x haftalık antrenman sayısı ---------- */
 const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Top tutma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358'};
 function sName(c){ const x=(S.data.saha&&S.data.saha.by||{})[c]; return x ? x.t : c }
+const BLKOF = {'Isınma':'Isınma','Teknik':'Teknik','Kondisyon':'Kondisyon','Top tutma':'Top tutma','Oyun':'Oyun','Toparlanma':'Toparlanma / telafi','Telafi':'Toparlanma / telafi'};
 function sSess(it, ii, sk){
   const en=LANG==='en';
   const rows = it.rows.map(r=>`<div class="srow" style="border-left-color:${SBC[r.bk||r.b]||'#5B7DB1'}"><div class="srh"><span class="sbk" style="background:${SBC[r.bk||r.b]||'#5B7DB1'}">${esc(r.b)}</span><b>${r.dk} ${en?'min':'dk'}</b></div>
     <div class="srn">${r.c?`<span class="gex" data-d="${esc(r.c)}"><span class="code">${esc(r.c)}</span>${esc(sName(r.c))} ›</span>`:esc(r.t||'')}</div>
-    <div class="srm">${[r.d&&((en?'Dose: ':'Doz: ')+r.d), r.a, r.n&&((en?'Players: ':'Oyuncu: ')+r.n), r.i].filter(Boolean).map(esc).join(' · ')}</div>${r.not_?`<div class="en">${esc(r.not_)}</div>`:''}</div>`).join('');
+    <div class="srm">${[r.d&&((en?'Dose: ':'Doz: ')+r.d), r.a, r.n&&((en?'Players: ':'Oyuncu: ')+r.n), r.i].filter(Boolean).map(esc).join(' · ')}</div>${r.not_&&!it.noload?`<div class="en">${esc(r.not_)}</div>`:''}${it.noload&&BLKOF[r.bk||r.b]?`<div class="acts" style="margin-top:6px"><button class="btn bvid" data-mdlib="${esc(it.md+'|'+BLKOF[r.bk||r.b])}">📚 ${en?'Choose':''} ${esc(it.md)} ${esc(r.b)} ${en?'drills':'çalışmalarını seç'} ›</button></div>`:''}</div>`).join('');
   return `<div class="gcard"><div class="gh" style="border-left:6px solid ${DAYC[it.md]||'#1F2937'};padding-left:8px">${esc(it.day)} · ${esc(it.md)} · ${esc(it.dt)}</div>
    <div class="kv2" style="margin:8px 0"><b>${en?'Aim':'Amaç'}</b><div>${esc(it.amac)}</div><b>${en?'Time':'Süre'}</b><div>${esc(it.dur)}</div><b>${en?'Target RPE':'Hedef RPE'}</b><div>${esc(it.rpe)}</div></div>
    ${rows}
@@ -1162,7 +1165,7 @@ function sSess(it, ii, sk){
 function mdHead(it){ const en=LANG==='en';
   return `<div class="gcard" style="border-top:6px solid ${DAYC[it.md]||'#1F2937'}"><div class="gh">${esc(it.title)}</div><div style="margin:6px 0 8px">${esc(it.text)}</div>
    <div class="kv2"><b>${en?'Physical focus':'Fiziksel odak'}</b><div>${esc(it.phys)}</div><b>${en?'Session time':'Antrenman süresi'}</b><div>${esc(it.dur)}</div></div>
-   <div class="acts"><button class="btn bclear" data-mdlib="${esc(it.md)}">📚 ${en?'Library drills for this day':'Bu günün çalışmaları (kütüphane)'}</button></div></div>` }
+   <div class="acts"><button class="btn bclear" data-mdlib="${esc(it.md)}">📚 ${en?'All drills for this day':'Bu günün tüm çalışmaları'}</button></div></div>` }
 function sahaGuidesHTML(){
   const en=LANG==='en';
   const G=S.data.srh; if(!G) return '<div class="empty">Yükleniyor…</div>';
@@ -1269,7 +1272,7 @@ document.addEventListener('click', async e=>{
   if (t.dataset.sgf){ S.sgf=+t.dataset.sgf; return render() }
   if (t.dataset.sgw){ S.sgw=t.dataset.sgw; return render() }
   if (t.dataset.smd){ S.smd=t.dataset.smd; return render() }
-  if (t.dataset.mdlib){ S.f.saha={q:'',cat:'',md:t.dataset.mdlib,rp:''}; S.view='lib'; await render(); window.scrollTo(0,0); return }
+  if (t.dataset.mdlib){ const [md,bl]=t.dataset.mdlib.split('|'); S.f.saha={q:'',cat:'',md,rp:'',bl:bl||''}; S.limit=40; S.view='lib'; await render(); window.scrollTo(0,0); return }
   if (t.dataset.sload){ const [sk,ii]=t.dataset.sload.split('|'); return loadSahaSession(+ii, sk) }
   if (t.dataset.gload){ const [a,b]=t.dataset.gload.split(':').map(Number); return loadSession(a,b) }
   if (t.id==='lgIn') return doLogin('in'); if (t.id==='lgUp') return doLogin('up'); if (t.id==='lgFg') return doLogin('fg');
