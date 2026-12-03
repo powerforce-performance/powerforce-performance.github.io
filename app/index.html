@@ -182,6 +182,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .sahne-bar input{flex:1;min-width:0}
 .sahne-bar button{background:#16202c;color:#f3f4f6;border:1px solid #2a3a4c;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;min-width:40px}
 .demobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#3a2a10;color:#FFE0A3;border:1px solid #C9962B;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px}.demobar b{background:#C9962B;color:#1b1406;border-radius:6px;padding:2px 8px}.demobar a{margin-left:auto;background:#C9962B;color:#1b1406;font-weight:700;border-radius:8px;padding:6px 10px;text-decoration:none}.card.locked{opacity:.75}.card.locked .lockimg{display:flex;align-items:center;justify-content:center;font-size:38px;filter:grayscale(1)}
+.sahne-bar{flex-wrap:wrap;gap:6px}.sahne-bar input{flex:1 1 100%;order:-1}.sahne-bar button{flex:1;padding:8px 0;font-size:16px}
 </style>
 <script src="lib/supabase.min.js"></script>
 <script src="../Saha_Gorseller/sahne.js?v=30"></script>
@@ -308,7 +309,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '33';
+const APPV = '34';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -436,7 +437,7 @@ function libHTML(){
     fl = `<input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
      <select data-f="cat">${opt(cats,f.cat,'Tüm kategoriler')}</select>
      <select data-f="md">${opt([...MDS,'MD'],f.md,'Tüm MD günleri')}</select>
-     <select class="full" data-f="bl">${opt(['Isınma','Teknik','Kondisyon','Top tutma','Oyun','Bitiriş','Toparlanma / telafi'],f.bl,'Antrenman bloğu (hepsi)')}</select>
+     <select class="full" data-f="bl">${opt(['Isınma','Teknik','Kondisyon','Topa sahip olma','Oyun','Bitiriş','Toparlanma / telafi'],f.bl,'Antrenman bloğu (hepsi)')}</select>
      <select class="full" data-f="rp">${opt([...new Set(d.items.map(x=>x.rp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`;
   }
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
@@ -1149,9 +1150,9 @@ function guidesHTML(){
   return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${posBar}${items.map(([it,ii])=>gItem(it,si,ii)).join('')}`;
 }
 /* ---------- SAHA rehber: yaş grubu x haftalık antrenman sayısı ---------- */
-const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Top tutma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358'};
+const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Topa sahip olma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358'};
 function sName(c){ const x=(S.data.saha&&S.data.saha.by||{})[c]; return x ? x.t : c }
-const BLKOF = {'Isınma':'Isınma','Teknik':'Teknik','Kondisyon':'Kondisyon','Top tutma':'Top tutma','Oyun':'Oyun','Toparlanma':'Toparlanma / telafi','Telafi':'Toparlanma / telafi'};
+const BLKOF = {'Isınma':'Isınma','Teknik':'Teknik','Kondisyon':'Kondisyon','Topa sahip olma':'Topa sahip olma','Oyun':'Oyun','Toparlanma':'Toparlanma / telafi','Telafi':'Toparlanma / telafi'};
 function sSess(it, ii, sk){
   const en=LANG==='en';
   const rows = it.rows.map(r=>`<div class="srow" style="border-left-color:${SBC[r.bk||r.b]||'#5B7DB1'}"><div class="srh"><span class="sbk" style="background:${SBC[r.bk||r.b]||'#5B7DB1'}">${esc(r.b)}</span><b>${r.dk} ${en?'min':'dk'}</b></div>

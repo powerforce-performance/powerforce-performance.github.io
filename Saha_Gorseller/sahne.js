@@ -167,8 +167,9 @@
       const dim = (tx, x, y) => { const w = ctx.measureText(tx).width + 10, h2 = Math.max(16, R * .042); ctx.fillStyle = 'rgba(18,24,34,0.9)'; rr(ctx, x - w / 2, y - h2 / 2, w, h2, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(tx, x, y) };
       const a = P(0, 0), b2 = P(W, H);
       const xl = Math.min(a[0], b2[0]), xr = Math.max(a[0], b2[0]), yt = Math.min(a[1], b2[1]), yb = Math.max(a[1], b2[1]);
-      dim(`${+FW.toFixed(1)} m`, (xl + xr) / 2, Math.min(ch - ft - 10, yb + m * s * 0.5));
-      ctx.save(); ctx.translate(Math.max(14, xl - m * s * 0.5), (yt + yb) / 2); ctx.rotate(-Math.PI / 2); dim(`${+FH.toFixed(1)} m`, 0, 0); ctx.restore() }
+      const hh = Math.max(16, R * .042), top0 = (o.header !== false ? hd : 0) + hh / 2 + 2;
+      dim(`${+FW.toFixed(1)} m`, (xl + xr) / 2, Math.max(top0, yt - hh * 0.75));
+      ctx.save(); ctx.translate(Math.max(hh / 2 + 2, xl - hh * 0.75), (yt + yb) / 2); ctx.rotate(-Math.PI / 2); dim(`${+FH.toFixed(1)} m`, 0, 0); ctx.restore() }
     // başlık
     if (hd) { ctx.fillStyle = '#121a24'; ctx.fillRect(0, 0, cw, hd); const fs = Math.round(hd * 0.42); ctx.font = `800 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       const cwid = ctx.measureText(sc.code).width + 16; ctx.fillStyle = '#f3a712'; rr(ctx, 10, hd * .17, cwid, hd * .66, 5); ctx.fill(); ctx.fillStyle = '#121a24'; ctx.fillText(sc.code, 18, hd / 2);
@@ -269,7 +270,7 @@
     opt = opt || {};
     const c = document.createElement('canvas'), ctx = c.getContext('2d'); el.innerHTML = ''; el.appendChild(c);
     const bar = document.createElement('div'); bar.className = 'sahne-bar';
-    bar.innerHTML = '<button data-k="p" aria-label="Duraklat">❚❚</button><button data-k="b" aria-label="Önceki adım">‹</button><button data-k="f" aria-label="Sonraki adım">›</button><input type="range" min="0" max="1000" value="0" aria-label="Zaman">';
+    bar.innerHTML = '<button data-k="z" aria-label="Başa sar">⏮</button><button data-k="b" aria-label="Önceki adım">‹</button><button data-k="rw" aria-label="2 sn geri">«</button><button data-k="p" aria-label="Duraklat">❚❚</button><button data-k="ff" aria-label="2 sn ileri">»</button><button data-k="f" aria-label="Sonraki adım">›</button><input type="range" min="0" max="1000" value="0" aria-label="Zaman">';
     el.appendChild(bar);
     const rng = bar.querySelector('input'); let t = -0.6, play = true, last = null, rep = 1, hold = 0, spd = SPEED;
     const fit = () => { const w = el.clientWidth || 380, dpr = window.devicePixelRatio || 1; const hmax = opt.maxH || Math.max(420, (window.innerHeight || 800) * 0.82);
@@ -278,17 +279,20 @@
     fit(); window.addEventListener('resize', fit);
     const jump = d => { const S = sc.steps || []; if (!S.length) return; let i = stepAt(sc, t) + d; i = Math.max(0, Math.min(S.length - 1, i)); t = S[i][0]; play = false; bar.querySelector('[data-k=p]').textContent = '▶' };
     bar.onclick = e => { const k = e.target.dataset.k; if (!k) return;
-      if (k === 'p') { play = !play; e.target.textContent = play ? '❚❚' : '▶'; if (play && t >= sc.T) { t = -0.4 } }
+      const pb = bar.querySelector('[data-k=p]');
+      if (k === 'p') { play = !play; pb.textContent = play ? '❚❚' : '▶'; if (play && t >= sc.T) { t = -0.4 } }
+      if (k === 'z') { t = -0.4; play = true; pb.textContent = '❚❚' }
+      if (k === 'rw') { t = Math.max(-0.4, t - 2) } if (k === 'ff') { t = Math.min(sc.T, t + 2) }
       if (k === 'b') jump(-1); if (k === 'f') jump(1);
       };
     rng.oninput = () => { t = rng.value / 1000 * sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' };
     const loop = ts => {
       if (!c.isConnected) return;
       if (last != null && play) { const dt = Math.min(0.1, (ts - last) / 1000);
-        if (t >= sc.T) { hold += dt; if (hold > HOLD) { hold = 0; t = -0.6; rep++ } } else t += dt * spd }
+        if (t >= sc.T) { t = sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' } else t += dt * spd }
       last = ts;
       const tt = Math.max(0, Math.min(t, sc.T));
-      draw(ctx, sc, tt, { arrows: 'faint', portrait: true, footer: true, step: stepAt(sc, tt), rep: (rep <= REPS ? rep + ' / ' + REPS : rep) });
+      draw(ctx, sc, tt, { arrows: 'faint', portrait: true, footer: true, step: stepAt(sc, tt) });
       rng.value = Math.round(Math.max(0, Math.min(1, t / sc.T)) * 1000); requestAnimationFrame(loop) };
     requestAnimationFrame(loop);
   }
