@@ -183,7 +183,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .sahne-bar button{background:#16202c;color:#f3f4f6;border:1px solid #2a3a4c;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;min-width:40px}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=27"></script>
+<script src="../Saha_Gorseller/sahne.js?v=28"></script>
 </head>
 <body>
 <header>
@@ -307,6 +307,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
+const APPV = '28';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -322,7 +323,7 @@ const norm = s => String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace
 /* ---------- veri ---------- */
 async function load(m){
   if (S.data[m]) return S.data[m];
-  const r = await fetch('data/'+m+'.json'); const d = await r.json();
+  const r = await fetch('data/'+m+'.json?v='+APPV, {cache:'no-cache'}); const d = await r.json();
   if (LANG==='en' && m==='gym'){ try{ const E=await (await fetch('data/gym_en.json')).json();
     d.items.forEach(x=>{ const e=E.items[x.c]; if(!e) return; x.tr_=x.t; Object.assign(x, e); x.en='' });
     Object.assign(d.groups, E.groups); Object.entries(E.phl||{}).forEach(([k,v])=>{ I18N[k]=v }) }catch(e){ console.warn('EN', e) } }
@@ -335,7 +336,7 @@ const imgOf = (m,x) => m==='gym' ? (x.im && S.data.gym.sp[x.im] ? 1 : '') : (x.s
 // v11: yeni saha çalışmaları sahne verisinden (Saha_Gorseller/sahne) tarayıcıda çizilir
 const SCN = {};
 async function scLoad(code){ const [c,n]=code.split('-'), f=c+'-'+Math.floor(parseInt(n,10)/50);
-  if(!SCN[f]) SCN[f]=fetch(ROOT+'Saha_Gorseller/sahne/'+f+'.json').then(r=>r.json()).catch(()=>({})); return (await SCN[f])[code] }
+  if(!SCN[f]) SCN[f]=fetch(ROOT+'Saha_Gorseller/sahne/'+f+'.json?v='+APPV, {cache:'no-cache'}).then(r=>r.json()).catch(()=>({})); return (await SCN[f])[code] }
 const scIO = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; scIO.unobserve(e.target); scPaint(e.target) }),{rootMargin:'300px'}) : null;
 function scPaint(cv){ scLoad(cv.dataset.sc).then(sc=>{ if(sc && window.SAHNE) SAHNE.draw(cv.getContext('2d'), sc, 0, {arrows:true, header:false}) }) }
 function scScan(){ document.querySelectorAll('canvas[data-sc]:not([data-ok])').forEach(cv=>{ cv.dataset.ok=1; scIO ? scIO.observe(cv) : scPaint(cv) }) }
@@ -1076,7 +1077,7 @@ async function printTest(t){
 
 /* ---------- rehber (hazır programlar, maç haftası, ısınma, metotlar, mevkiye özel) ---------- */
 async function loadGuides(){
-  if (S.mode==='saha'){ if(!S.data.srh){ S.data.srh = await (await fetch(LANG==='en' ? 'data/saha_rehber_en.json' : 'data/saha_rehber.json')).json() } return S.data.srh }
+  if (S.mode==='saha'){ if(!S.data.srh){ S.data.srh = await (await fetch((LANG==='en' ? 'data/saha_rehber_en.json' : 'data/saha_rehber.json')+'?v='+APPV, {cache:'no-cache'})).json() } return S.data.srh }
   if (S.data.guides) return S.data.guides;
   const r = await fetch(LANG==='en' ? 'data/guides_en.json' : 'data/guides.json'); S.data.guides = await r.json(); return S.data.guides;
 }
@@ -1326,7 +1327,6 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     await onUser(data.session ? data.session.user : null);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
-const APPV = '27';
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
 if ('serviceWorker' in navigator){
   let REG=null, newVer=false, reloaded=false;

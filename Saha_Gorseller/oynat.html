@@ -37,7 +37,7 @@ window.addEventListener('hashchange', () => location.reload());
   if (!code) { el.innerHTML = '<div class="msg">Çalışma kodu yok.</div>'; return }
   try {
     const [cat, num] = code.split('-');
-    const r = await fetch('sahne/' + cat + '-' + Math.floor(parseInt(num, 10) / 50) + '.json'); const m = await r.json(); const sc = m[code];
+    const r = await fetch('sahne/' + cat + '-' + Math.floor(parseInt(num, 10) / 50) + '.json?t=' + Date.now(), {cache: 'no-cache'}); const m = await r.json(); const sc = m[code];
     if (!sc) throw 0;
     document.title = code + ' – ' + sc.nm;
     document.getElementById('ttl').textContent = code + ' · ' + sc.nm;
