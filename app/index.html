@@ -183,6 +183,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .sahne-bar button{background:#16202c;color:#f3f4f6;border:1px solid #2a3a4c;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;min-width:40px}
 .demobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#3a2a10;color:#FFE0A3;border:1px solid #C9962B;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px}.demobar b{background:#C9962B;color:#1b1406;border-radius:6px;padding:2px 8px}.demobar a{margin-left:auto;background:#C9962B;color:#1b1406;font-weight:700;border-radius:8px;padding:6px 10px;text-decoration:none}.card.locked{opacity:.75}.card.locked .lockimg{display:flex;align-items:center;justify-content:center;font-size:38px;filter:grayscale(1)}
 .sahne-bar{flex-wrap:wrap;gap:6px}.sahne-bar input{flex:1 1 100%;order:-1}.sahne-bar button{flex:1;padding:8px 0;font-size:16px}
+.pricebox{background:#1b1406;color:#FFE0A3;border:1px solid #C9962B;border-radius:14px;padding:12px;margin:10px 0;text-align:left}.pricebox .ph{font-weight:800;letter-spacing:.5px;margin-bottom:8px}.prow{display:flex;align-items:center;gap:10px;background:#2a1f0c;border-radius:10px;padding:10px 12px;margin:6px 0;color:#FFE0A3;text-decoration:none}.prow b{margin-left:auto;color:#fff;font-size:16px}.prow em{font-style:normal;background:#C9962B;color:#1b1406;border-radius:8px;padding:4px 10px;font-weight:800}.pricebox .pn{font-size:12px;opacity:.85;margin-top:6px}
 </style>
 <script src="lib/supabase.min.js"></script>
 <script src="../Saha_Gorseller/sahne.js?v=35"></script>
@@ -309,7 +310,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '35';
+const APPV = '36';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -448,7 +449,7 @@ function libHTML(){
   return `<div class="filters">${fl}</div>
    <div class="fbar"><button class="btn bclear" id="moreF">${S.more?'▴ Daha az filtre':'▾ Diğer filtreler'}${act?` (${act})`:''}</button>${anyF?'<button class="btn bclear" id="clrF">✕ Filtreleri temizle</button>':''}</div>${more}
    ${info}<div class="count"><span>${isDemo()?`${L.length} / ${L.length+LK.length} ${m==='gym'?'egzersiz':'çalışma'} açık (demo)`:`${L.length} ${m==='gym'?'egzersiz':'çalışma'}`}</span><span>Program: ${draft().items.length}</span></div>
-   <div class="list">${L.slice(0,S.limit).map(cardHTML).join('')}${isDemo()?LK.slice(0,6).map(lockedCard).join(''):''}</div>${isDemo()&&LK.length?`<div class="gnote" style="text-align:center"><b>+${LK.length} ${m==='gym'?'egzersiz':'çalışma'} daha</b> kilitli. Hareketli çizimleri, kuralları ve dozlarıyla birlikte lisansla açılır.<br><a class="btn bsave" style="margin-top:8px" href="${buyLink()}" target="_blank" rel="noopener">🔑 Lisans al</a></div>`:''}${!isDemo()&&L.length>S.limit?`<button class="btn more" id="more">Daha fazla göster (${L.length-S.limit})</button>`:''}`;
+   <div class="list">${L.slice(0,S.limit).map(cardHTML).join('')}${isDemo()?LK.slice(0,6).map(lockedCard).join(''):''}</div>${isDemo()&&LK.length?`<div class="gnote" style="text-align:center"><b>+${LK.length} ${m==='gym'?'egzersiz':'çalışma'} daha</b> kilitli. Hareketli çizimleri, kuralları ve dozlarıyla birlikte lisansla açılır.<br><button class="btn bsave" style="margin-top:8px" data-prices="1">🔑 Lisans ücretleri</button></div>`:''}${!isDemo()&&L.length>S.limit?`<button class="btn more" id="more">Daha fazla göster (${L.length-S.limit})</button>`:''}`;
 }
 function detail(c){
   if (isDemo() && !demoSet(S.mode).has(c)) return demoLock('🔒 Bu çalışma lisanslı sürümde');
@@ -636,20 +637,24 @@ function demoSet(m){
   d.items.forEach(x=>{ if(x.hz) return; const key = m==='gym' ? (d.groups[x.g]||x.g) : x.k; if(m==='saha' && /Sahaya dönüş/.test(x.k)) return; if(!seen.has(key)){ seen.add(key); out.add(x.c) } });
   return d._demo = out;
 }
+const PRICES = [['6 aylık','2.500 TL'],['1 yıllık','4.500 TL'],['2 yıllık','8.000 TL']];
+function buyLinkP(per, fee){ const p=PRODN[APPMODE]||'GYM / SAHA DİZAYN'; return `https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+p+' '+per+' lisans ('+fee+') almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}` }
+function priceBox(){ return `<div class="pricebox"><div class="ph">💳 LİSANS ÜCRETLERİ</div>${PRICES.map(([a,b])=>`<a class="prow" href="${buyLinkP(a,b)}" target="_blank" rel="noopener"><span>${a}</span><b>${b}</b><em>Seç ›</em></a>`).join('')}<div class="pn">Seçtiğin paket WhatsApp'tan e-postanla birlikte iletilir; ödeme bilgisi oradan paylaşılır. Ödeme sonrası lisans aynı gün tanımlanır.</div></div>` }
+function showPrices(){ $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0 8px">${esc(PRODN[APPMODE]||'Lisans')} – tam sürüm</h3><p class="en">Tüm kütüphane, hareketli çizimler, hazır programlar, program yazma, PDF, sporcu ve test bölümleri.</p>${priceBox()}`; $('#sheet').classList.add('on') }
 function buyLink(){ const p=PRODN[APPMODE]||'GYM / SAHA DİZAYN'; return `https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+p+' lisansı almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}` }
 function lockHTML(title, txt){
   const L=S.lic||{}, other = L.gecerli ? ['gym','saha'].filter(k=>L[k]!==false && k!==APPMODE) : [];
   return `<div class="login" style="text-align:center"><div style="font-size:44px">🔒</div><h2>${esc(title||'Bu bölüm lisanslı sürümde')}</h2>
    <p>${txt||'Demo sürümde uygulamanın yalnızca küçük bir bölümü açık. Tüm kütüphane, hareketli çizimler, hazır programlar, program yazma, PDF, sporcu ve test bölümleri lisansla açılır.'}</p>
-   <p><a class="btn bsave" href="${buyLink()}" target="_blank" rel="noopener">🔑 Lisans al (WhatsApp)</a></p>
+   ${priceBox()}
    ${other.length?`<p>${other.map(k=>`<a class="btn bvid" href="../${k}/">${PRODN[k]} uygulamasını aç</a>`).join(' ')}</p>`:''}
    <p class="en">WhatsApp: 0544 832 37 77 · Instagram: @powerforce_athletic</p></div>`;
 }
-function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="${buyLink()}" target="_blank" rel="noopener">Lisans al</a></div>` }
+function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="#" data-prices="1">Lisans al</a></div>` }
 function demoLock(msg){ toast(msg||'🔒 Lisanslı sürümde açılır'); }
 function lockedCard(x){ const m=S.mode;
   return `<div class="card locked" data-lock="1"><div class="im"><div class="noimg lockimg">🔒</div></div><div class="bd"><div class="nm"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
-   <div class="chips"><span class="chip">${esc(m==='gym'?(x.k||''):(x.k||''))}</span></div><div class="acts"><a class="btn bsave" href="${buyLink()}" target="_blank" rel="noopener">🔑 Lisansla aç</a></div></div></div>` }
+   <div class="chips"><span class="chip">${esc(m==='gym'?(x.k||''):(x.k||''))}</span></div><div class="acts"><button class="btn bsave" data-prices="1">🔑 Lisansla aç</button></div></div></div>` }
 function modesAllowed(){ const L=S.lic||{}; if(APPMODE!=='all') return [APPMODE]; if(!S.user||S.user.id==='local'||L.yonetici) return ['gym','saha']; return ['gym','saha'].filter(k=>L[k]!==false) }
 function licHTML(){
   const L=S.lic||{};
@@ -665,6 +670,7 @@ function licHTML(){
    <div class="bar"><button class="btn bvid" id="licRetry">Tekrar kontrol et</button><button class="btn bclear" id="logout">Çıkış yap</button></div></div>`;
   return `<div class="login"><h2>${L.bitis?'Lisans süreniz doldu':'Lisansınız yok'}</h2>
    <p>Bu uygulamayı kullanmak için geçerli bir lisans gerekiyor${L.bitis?` (son geçerlilik: ${esc(trDate(L.bitis))})`:''}.</p>
+   ${priceBox()}
    <p>Lisans almak ya da uzatmak için <b>Dr. İsmail Çiçek</b> ile iletişime geçin:<br><a href="https://wa.me/905448323777" target="_blank" rel="noopener">WhatsApp: 0544 832 37 77</a><br><a href="https://instagram.com/powerforce_athletic" target="_blank" rel="noopener">Instagram: @powerforce_athletic</a></p>
    <p class="en">Giriş yapılan hesap: ${esc(S.user.email||'')}</p>
    <div class="bar"><button class="btn bvid" id="licRetry">Tekrar kontrol et</button><button class="btn bclear" id="logout">Çıkış yap</button></div></div>`;
@@ -1263,7 +1269,8 @@ document.addEventListener('change', async e=>{
   if (t.id==='tpack' && t.value){ const d=tdraft(); d.pack=t.value; (TD().packs[t.value]||[]).forEach(c=>{ if(!d.items.some(i=>i.c===c)) d.items.push({c}) }); setTdraft(d); render() }
 });
 document.addEventListener('click', async e=>{
-  const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2]'); if(!t) return;
+  const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2],[data-prices]'); if(!t) return;
+  if (t.dataset.prices){ e.preventDefault(); return showPrices() }
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
