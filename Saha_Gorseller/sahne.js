@@ -6,7 +6,7 @@
     G: ['#ff8214', '#a84f05', '#1e1e1e'], K: ['#2a2a30', '#0a0a0c', '#fff'], P: ['#8c46be', '#5a2882', '#fff'], N: ['#3cc878', '#1e8246', '#1e1e1e'] };
   const CONE = { o: ['#ff7a1a', '#c44f00'], y: ['#ffd21e', '#b38f00'], b: ['#2f86ee', '#1452a8'], r: ['#e0313b', '#951820'], w: ['#f5f5f5', '#a0a0a0'] };
   const AC = { pass: '#ffe14d', shot: '#ff4b3e', move: '#ffffff', dribble: '#ffffff', sprint: '#ffa030' };
-  const SPEED = 0.4, HOLD = 1.6, REPS = 2;
+  const SPEED = 0.45, HOLD = 1.6, REPS = 2;
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   const rgb = c => Array.isArray(c) ? `rgb(${c[0]},${c[1]},${c[2]})` : c;
@@ -17,6 +17,7 @@
     const P = {}; sc.pl.forEach(p => P[p[0]] = { team: p[1], pos: [p[2], p[3]], lab: p[4] || null });
     const mv = {}; Object.keys(P).forEach(k => mv[k] = []);
     const ev = sc.ev.map(e => ({ k: e[0], t0: e[1], t1: e[2], a: e[3], b: e[4], o: e[5] || {} })).sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
+    if (sc.v === 2 && !sc.noflow) flowify(sc, ev, P);
     ev.forEach(e => { if (e.k === 'move' || e.k === 'dribble') mv[e.a] && mv[e.a].push(e) });
     Object.keys(mv).forEach(k => { let cur = P[k].pos; mv[k].forEach(e => { e.frm = cur; if (e.o.path) { e.pts = smooth([cur].concat(e.o.path, [e.b])); e.cum = cumLen(e.pts) } cur = e.b }) });
     sc._P = P; sc._mv = mv; sc._ev = ev; sc._p = 1; sc._hd = {};
@@ -28,6 +29,48 @@
     // her adımın olayı (oku vurgulamak için)
     sc._stepEv = (sc.steps || []).map(s => ev.find(e => Math.abs(e.t0 - s[0]) < 0.011 && e.o.show !== false && (e.k !== 'move' || sc.steps.length)) || null);
     return sc;
+  }
+
+  // v39 akış: ölü zamanı sıkıştır, pas veren oyuncu pasından sonra hareket etsin, alıcı topa doğru gelsin (top ve oyuncu durmaz)
+  function flowify(sc, ev, P) {
+    const isPl = x => typeof x === 'string' && P[x];
+    const st = id => (P[id] || {}).team;
+    // 1) ölü zamanı sıkıştır
+    const iv = ev.map(e => [e.t0, e.t1]).sort((a, b) => a[0] - b[0]);
+    const gaps = []; let end = iv.length ? iv[0][1] : 0;
+    for (const [a, b] of iv) { if (a > end + 0.14) gaps.push([end, a]); end = Math.max(end, b) }
+    if (gaps.length) {
+      const shiftAt = t => { let sh = 0; for (const [g0, g1] of gaps) { if (t >= g1) sh += (g1 - g0) - 0.1; else if (t > g0) sh += Math.max(0, (t - g0) - 0.1) } return sh };
+      ev.forEach(e => { const s0 = shiftAt(e.t0); e.t0 -= s0; e.t1 -= s0 });
+      (sc.steps || []).forEach(x => { x[0] = Math.max(0, x[0] - shiftAt(x[0])) });
+      const tot = shiftAt(sc.T); sc.T = Math.max(1, sc.T - tot); if (sc.cyc) sc.cyc = Math.max(0.5, sc.cyc - shiftAt(sc.cyc));
+    }
+    // yardımcı: oyuncunun hareket aralıkları
+    const busy = id => ev.filter(e => (e.k === 'move' || e.k === 'dribble') && e.a === id).map(e => [e.t0, e.t1]);
+    const free = (id, a, b) => busy(id).every(([x, y]) => y <= a || x >= b);
+    const posAt = (id, t) => { let cur = P[id].pos; ev.filter(e => (e.k === 'move' || e.k === 'dribble') && e.a === id && e.t1 <= t).sort((x, y) => x.t1 - y.t1).forEach(e => cur = e.b); return cur };
+    const add = [];
+    ev.filter(e => e.k === 'pass').forEach(e => {
+      // 2) alıcı topa doğru gelir (pas sırasında)
+      if (isPl(e.b) && isPl(e.a) && st(e.b) !== 'G' && st(e.b) !== 'N' && e.t1 - e.t0 > 0.45 && free(e.b, e.t0 + 0.1, e.t1 + 0.05)) {
+        const pb = posAt(e.b, e.t0), pa = posAt(e.a, e.t0), dx = pa[0] - pb[0], dy = pa[1] - pb[1], d = Math.hypot(dx, dy) || 1, k = Math.min(1.1, d * 0.12);
+        add.push({ k: 'move', t0: e.t0 + 0.1, t1: e.t1, a: e.b, b: [pb[0] + dx / d * k, pb[1] + dy / d * k], o: { show: false } });
+      }
+      // 3) pas veren pasından sonra ileri hareket eder (pas ver – koş)
+      if (isPl(e.a) && st(e.a) !== 'G' && st(e.a) !== 'N') {
+        const nxt = ev.filter(x => x !== e && x.t0 >= e.t0 + 0.01 && (x.a === e.a) && x.k !== 'pass' || (x.k === 'pass' && x.a === e.a && x.t0 > e.t0)).map(x => x.t0);
+        const tn = nxt.length ? Math.min(...nxt) : sc.T;
+        const t0 = e.t0 + 0.25, t1 = Math.min(e.t0 + 1.2, tn - 0.05);
+        if (t1 - t0 > 0.35 && free(e.a, t0, t1) && add.every(m => m.a !== e.a || m.t1 <= t0 || m.t0 >= t1)) {
+          const pa = posAt(e.a, e.t0), tg = typeof e.b === 'string' && P[e.b] ? posAt(e.b, e.t1) : e.b;
+          if (tg) { const dx = tg[0] - pa[0], dy = tg[1] - pa[1], d = Math.hypot(dx, dy) || 1, k = Math.min(2.2, d * 0.18);
+            add.push({ k: 'move', t0, t1, a: e.a, b: [pa[0] + dx / d * k, pa[1] + dy / d * k], o: { show: false } }) }
+        }
+      }
+    });
+    // eklenen hareketler mevcut aralıklarla çakışmasın
+    add.forEach(m => { if (free(m.a, m.t0, m.t1)) ev.push(m) });
+    ev.sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
   }
   function ppos(sc, pid, t) {
     let cur = sc._P[pid].pos;
