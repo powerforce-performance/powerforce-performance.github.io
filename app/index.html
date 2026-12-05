@@ -30,7 +30,7 @@ nav.bottom button.on{color:var(--orange);font-weight:700}
 .badge{position:absolute;top:4px;left:calc(50% + 8px);background:var(--orange);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;font-weight:700}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .filters .full{grid-column:1/-1}
-input[type=search],select,input[type=text],input[type=date],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-width:0}
+input[type=search],select,input[type=text],input[type=date],input[type=tel],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-width:0}
 .phinfo{background:#DDF3F1;color:var(--teal);border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:8px}
 .count{color:var(--mut);font-size:13px;margin:4px 2px 8px;display:flex;justify-content:space-between;align-items:center}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
@@ -185,6 +185,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .sahne-bar{flex-wrap:wrap;gap:6px}.sahne-bar input{flex:1 1 100%;order:-1}.sahne-bar button{flex:1;padding:8px 0;font-size:16px}
 .pricebox{background:#1b1406;color:#FFE0A3;border:1px solid #C9962B;border-radius:14px;padding:12px;margin:10px 0;text-align:left}.pricebox .ph{font-weight:800;letter-spacing:.5px;margin-bottom:8px}.prow{display:flex;align-items:center;gap:10px;background:#2a1f0c;border-radius:10px;padding:10px 12px;margin:6px 0;color:#FFE0A3;text-decoration:none}.prow b{margin-left:auto;color:#fff;font-size:16px}.prow em{font-style:normal;background:#C9962B;color:#1b1406;border-radius:8px;padding:4px 10px;font-weight:800}.pricebox .pn{font-size:12px;opacity:.85;margin-top:6px}
 .phinfo.signup ol{margin:6px 0 6px 18px;padding:0}.phinfo.signup li{margin:3px 0}
+.bwa{background:#25D366;color:#073b1e;text-decoration:none;font-weight:800}.bwa.done{background:#c8f0d6}.ck.izin{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:8px;border:0}.kvkk{font-size:11px;margin-top:4px}
 .ltabs{display:flex;gap:8px;margin:12px 0 4px}.ltabs button{flex:1;padding:10px;border-radius:12px;border:2px solid #C9962B;background:#fff;font-weight:800;cursor:pointer}.ltabs button.on{background:#C9962B;color:#1b1406}
 .lsec{margin:16px 0 6px;font-size:17px}.lsec span{display:block;font-size:12px;font-weight:500;color:var(--mut,#777)}
 .demobar.last{background:#5a1f0a;border-color:#EF6C00}.prow small.pnorm{display:block;font-size:11px;opacity:.7;font-weight:500}
@@ -315,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '44';
+const APPV = '45';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -592,6 +593,9 @@ function loginHTML(){
   return `<div class="login"><h2>Giriş yap</h2><p class="en">Programların, sporcuların ve testlerin tüm cihazlarında (telefon, bilgisayar, tablet) aynı görünür.</p>
    <label class="l">E-posta</label><input type="text" id="lgMail" inputmode="email" autocomplete="username" autocapitalize="off">
    <label class="l" style="margin-top:8px">Şifre</label><input type="password" id="lgPass" autocomplete="current-password">
+   <label class="l" style="margin-top:8px">Telefon (WhatsApp) <span class="en">· yeni hesap için</span></label><input type="tel" id="lgTel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx">
+   <label class="ck izin"><input type="checkbox" id="lgIzin"> Deneme ve lisans hakkında WhatsApp'tan bilgilendirilmek istiyorum.</label>
+   <p class="en kvkk">Telefon numaran yalnızca deneme ve lisans bilgilendirmesi için Dr. İsmail Çiçek tarafından kullanılır, üçüncü kişilerle paylaşılmaz. İznini istediğin zaman WhatsApp'tan yazarak geri alabilirsin.</p>
    <div id="lgMsg" class="lgmsg"></div>
    <div class="bar"><button class="btn bsave" id="lgIn">Giriş</button><button class="btn bvid" id="lgUp">Yeni hesap aç</button></div>
    <button class="btn bclear" id="lgFg" style="width:100%">Şifremi unuttum</button>
@@ -604,7 +608,7 @@ async function doLogin(kind){
   try{
     if (kind==='fg'){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; return lgMsg('Şifre yenileme linki e-postana gönderildi.', true) }
     if (pass.length<6) return lgMsg('Şifre en az 6 karakter olmalı.');
-    if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE}}}); if(error) throw error;
+    if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE, tel:(($('#lgTel')||{}).value||'').trim(), izin:!!(($('#lgIzin')||{}).checked)}}}); if(error) throw error;
       if(!data.session) return lgMsg('Hesap açıldı. E-postana gelen onay linkine tıkla, sonra burada giriş yap.', true); }
     else { const {error}=await sb.auth.signInWithPassword({email:mail,password:pass}); if(error) throw error }
   }catch(e){ lgMsg(/Invalid login/i.test(e.message)?'E-posta ya da şifre hatalı.':/not confirmed/i.test(e.message)?'Önce e-postandaki onay linkine tıkla.':e.message) }
@@ -702,6 +706,14 @@ const appMode = () => APPMODE==='all' ? S.mode : APPMODE;          // v15: lisan
 const recMode = r => r.mode || 'gym';
 const MDT = {'MD-4':'Intensive · mekanik','MD-3':'Extensive · lokomotor','MD-2':'Hız','MD-1':'Aktivasyon','MD+1':'Toparlanma / telafi','MD+2':'Telafi / test','MD':'Maç günü'};
 const MDTL = {'MD-4':'Intensive · mekanik yük (ivmelenme, fren, yön değiştirme)','MD-3':'Extensive · lokomotor yük (geniş alan, yüksek hız koşusu)','MD-2':'Hız · kısa, keskin, düşük hacim','MD-1':'Aktivasyon · reaksiyon, çok düşük hacim','MD+1':'Toparlanma / oynamayanlara telafi','MD+2':'Telafi / test günü','MD':'Maç günü · maç ısınması'};
+function waNo(t){ let d=String(t||'').replace(/\D/g,''); if(!d) return ''; if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='90'+d.slice(1); if(d.length===10 && d.startsWith('5')) d='90'+d; return d }
+function waMsg(x){ const ap=x.saha!==false&&x.gym===false?'SAHA DİZAYN':'GYM DİZAYN'; const d=Math.round((new Date(x.bitis)-new Date(today()))/864e5);
+  const pr=(PRICE_TAB[ap==='SAHA DİZAYN'?'saha':'gym']||[]).map(([a,b])=>a+' '+b).join(', ');
+  const head = d>0 ? `Merhaba, ${ap} ücretsiz denemenin bitmesine ${d} gün kaldı.` : d===0 ? `Merhaba, ${ap} ücretsiz denemenin bugün son günü.` : `Merhaba, ${ap} ücretsiz deneme süren doldu.`;
+  return `${head} ${d>=0?'Lisans alırsan kaydettiğin programlar olduğu gibi kalır.':'Kaydettiğin programlar silinmedi, lisansla kaldığın yerden devam edebilirsin.'} ${LAUNCH()?'Lansman fiyatları (31 Ocak\'a kadar): ':'Lisans ücretleri: '}${pr}. Hangi paketi istersin? – Dr. İsmail Çiçek` }
+function waBtn(x){ const n=waNo(x.telefon); if(!n) return '<span class="tag" style="background:#eee;color:#777">telefon yok</span>'; if(!x.izin) return '<span class="tag" style="background:#eee;color:#777">bilgilendirme izni yok</span>';
+  const k='pf_wa_'+x.email+'_'+x.bitis, done=store.get(k,0);
+  return `<a class="btn bwa${done?' done':''}" href="https://wa.me/${n}?text=${encodeURIComponent(waMsg(x))}" target="_blank" rel="noopener" data-wadone="${esc(k)}">💬 WhatsApp'tan yaz${done?' ✓':''}</a>` }
 function adminHTML(){
   const am=appMode(), ALL=S.adm||[], t=today();
   const L=ALL.filter(x=> am==='saha' ? x.saha!==false : x.gym!==false);
@@ -717,13 +729,14 @@ function adminHTML(){
    ${am==='saha' && !store.get('pf_sahafix',0) && L.length ? `<div class="phinfo">Bugüne kadar verilen lisanslarda SAHA kutusu varsayılan olarak işaretliydi; bu yüzden aşağıdaki ${L.length} kişi SAHA'yı da açabiliyor. <button class="btn bclear" id="lSahaFix">Hepsinde SAHA erişimini kapat (GYM aynen kalır)</button></div>`:''}
    <div class="count"><span>${am==='saha'?'SAHA':'GYM'} · ${L.length} lisans · ${L.filter(x=>x.aktif&&x.bitis>=t).length} aktif</span><button class="btn bclear" id="lRef">↻ Yenile</button></div>
    ${(()=>{ const isTr=x=>/deneme/i.test(x.notlar||'') && !/cretli/i.test(x.notlar||''); const ts=x=>String(x.olusturma||x.created_at||''); const byNew=(a,b)=>ts(b).localeCompare(ts(a));
-     const TR=L.filter(isTr).sort(byNew), PD=L.filter(x=>!isTr(x)).sort(byNew); const row=x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}${x.olusturma?` · kayıt ${esc(new Date(x.olusturma).toLocaleDateString('tr-TR'))} ${esc(new Date(x.olusturma).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}`:''}</span></div>
-     <div class="lacts"><button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button>
+     const TR=L.filter(isTr).sort(byNew), PD=L.filter(x=>!isTr(x)).sort(byNew); const t1=addDays(t,1), t7=addDays(t,-7); const HT=TR.filter(x=>x.aktif!==false && x.bitis<=t1 && x.bitis>=t7).sort((a,b)=>String(a.bitis).localeCompare(String(b.bitis))); const row=x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}${x.telefon?` · 📱 ${esc(x.telefon)}${x.izin?'':' (izin yok)'}`:''}${x.olusturma?` · kayıt ${esc(new Date(x.olusturma).toLocaleDateString('tr-TR'))} ${esc(new Date(x.olusturma).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}`:''}</span></div>
+     <div class="lacts">${/deneme/i.test(x.notlar||'')&&!/cretli/i.test(x.notlar||'')?waBtn(x):''}<button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button>
      <button class="btn bclear" data-lprod="${esc(x.email)}" data-k="gym">${x.gym!==false?'GYM ✓':'GYM ✕'}</button><button class="btn bclear" data-lprod="${esc(x.email)}" data-k="saha">${x.saha!==false?'SAHA ✓':'SAHA ✕'}</button>
      <button class="btn bpdf" data-lpdf="${esc(x.email)}">📄 Lisans belgesi</button><button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` };
      const tb=S.ltab||'tr';
-     return `<div class="ltabs"><button data-ltab="tr" class="${tb==='tr'?'on':''}">🆓 Ücretsiz (${TR.length})</button><button data-ltab="pd" class="${tb==='pd'?'on':''}">💳 Ücretli (${PD.length})</button></div>`
-      + (tb==='tr' ? `<h3 class="lsec">🆓 Ücretsiz deneme <span>${TR.length} kişi · ${TR.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni kayıt en üstte</span></h3>`+(TR.map(row).join('')||'<div class="empty">Deneme kaydı yok.</div>')
+     return `<div class="ltabs"><button data-ltab="tr" class="${tb==='tr'?'on':''}">🆓 Ücretsiz (${TR.length})</button><button data-ltab="hat" class="${tb==='hat'?'on':''}">⏰ Hatırlat (${HT.length})</button><button data-ltab="pd" class="${tb==='pd'?'on':''}">💳 Ücretli (${PD.length})</button></div>`
+      + (tb==='hat' ? `<h3 class="lsec">⏰ Hatırlatılacaklar <span>Denemesi bugün/yarın biten ya da son 7 günde dolan ${HT.length} kişi. Düğmeye basınca WhatsApp mesajı hazır açılır, sen gönder'e basarsın.</span></h3>`+(HT.map(row).join('')||'<div class="empty">Şu an hatırlatılacak kimse yok.</div>') : '')
+      + (tb==='hat' ? '' : tb==='tr' ? `<h3 class="lsec">🆓 Ücretsiz deneme <span>${TR.length} kişi · ${TR.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni kayıt en üstte</span></h3>`+(TR.map(row).join('')||'<div class="empty">Deneme kaydı yok.</div>')
         : `<h3 class="lsec">💳 Ücretli lisanslar <span>${PD.length} kişi · ${PD.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni en üstte</span></h3>`+(PD.map(row).join('')||'<div class="empty">Henüz ücretli lisans yok.</div>')) })()}`;
 }
 /* v19: lisans belgesi (PDF) – alıcıya gönderilir */
@@ -1293,8 +1306,9 @@ document.addEventListener('change', async e=>{
   if (t.id==='tpack' && t.value){ const d=tdraft(); d.pack=t.value; (TD().packs[t.value]||[]).forEach(c=>{ if(!d.items.some(i=>i.c===c)) d.items.push({c}) }); setTdraft(d); render() }
 });
 document.addEventListener('click', async e=>{
-  const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2],[data-prices]'); if(!t) return;
+  const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2],[data-prices],[data-wadone]'); if(!t) return;
   if (t.dataset.prices){ e.preventDefault(); return showPrices() }
+  if (t.dataset.wadone){ store.set(t.dataset.wadone,1); setTimeout(()=>render(),300); return }
   if (t.dataset.ltab){ S.ltab=t.dataset.ltab; return render() }
   if (t.dataset.licchk){ toast('Kontrol ediliyor…'); await checkLic(); if(licOK() && !(S.lic&&S.lic.deneme)){ toast('Lisans tanımlı ✓ Tüm içerik açıldı'); sync && sync() } else toast('Henüz lisans tanımlanmamış'); return render() }
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
