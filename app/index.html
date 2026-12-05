@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '45';
+const APPV = '46';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -593,13 +593,13 @@ function loginHTML(){
   return `<div class="login"><h2>Giriş yap</h2><p class="en">Programların, sporcuların ve testlerin tüm cihazlarında (telefon, bilgisayar, tablet) aynı görünür.</p>
    <label class="l">E-posta</label><input type="text" id="lgMail" inputmode="email" autocomplete="username" autocapitalize="off">
    <label class="l" style="margin-top:8px">Şifre</label><input type="password" id="lgPass" autocomplete="current-password">
-   <label class="l" style="margin-top:8px">Telefon (WhatsApp) <span class="en">· yeni hesap için</span></label><input type="tel" id="lgTel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx">
+   <label class="l" style="margin-top:8px">Telefon (WhatsApp) * <span class="en">· yeni hesap için zorunlu</span></label><input type="tel" id="lgTel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx">
    <label class="ck izin"><input type="checkbox" id="lgIzin"> Deneme ve lisans hakkında WhatsApp'tan bilgilendirilmek istiyorum.</label>
    <p class="en kvkk">Telefon numaran yalnızca deneme ve lisans bilgilendirmesi için Dr. İsmail Çiçek tarafından kullanılır, üçüncü kişilerle paylaşılmaz. İznini istediğin zaman WhatsApp'tan yazarak geri alabilirsin.</p>
    <div id="lgMsg" class="lgmsg"></div>
    <div class="bar"><button class="btn bsave" id="lgIn">Giriş</button><button class="btn bvid" id="lgUp">Yeni hesap aç</button></div>
    <button class="btn bclear" id="lgFg" style="width:100%">Şifremi unuttum</button>
-   <div class="phinfo signup" style="margin-top:12px">🆓 <b>Yeni misin? 3 gün ücretsiz dene.</b> Kimseye yazmana gerek yok:<ol><li><b>E-posta</b> adresini yaz.</li><li>Kendine en az 6 karakterlik bir <b>şifre</b> belirle.</li><li><b>Yeni hesap aç</b> düğmesine bas.</li><li>E-postana onay linki gelirse ona tıkla, sonra buradan <b>Giriş</b> yap.</li><li>Uygulama 3 gün boyunca açılır: kütüphane, program yazma, PDF, sporcu ve testler. Rehber lisanslı sürümdedir.</li></ol>Deneme bitince uygulamadaki <b>Lisans al</b> düğmesinden paketini seç; kaydettiklerin silinmez.</div></div>`;
+   <div class="phinfo signup" style="margin-top:12px">🆓 <b>Yeni misin? 3 gün ücretsiz dene.</b> Kimseye yazmana gerek yok:<ol><li><b>E-posta</b> adresini yaz.</li><li>Kendine en az 6 karakterlik bir <b>şifre</b> belirle.</li><li><b>Telefon</b> numaranı yaz.</li><li><b>Yeni hesap aç</b> düğmesine bas.</li><li>E-postana onay linki gelirse ona tıkla, sonra buradan <b>Giriş</b> yap.</li><li>Uygulama 3 gün boyunca açılır: kütüphane, program yazma, PDF, sporcu ve testler. Rehber lisanslı sürümdedir.</li></ol>Deneme bitince uygulamadaki <b>Lisans al</b> düğmesinden paketini seç; kaydettiklerin silinmez.</div></div>`;
 }
 function lgMsg(t, ok){ const e=$('#lgMsg'); if(e){ e.textContent=t; e.style.color = ok ? 'var(--ok)' : '#C00000' } }
 async function doLogin(kind){
@@ -608,6 +608,7 @@ async function doLogin(kind){
   try{
     if (kind==='fg'){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; return lgMsg('Şifre yenileme linki e-postana gönderildi.', true) }
     if (pass.length<6) return lgMsg('Şifre en az 6 karakter olmalı.');
+    if (kind==='up'){ const tl=((($('#lgTel')||{}).value)||'').replace(/\D/g,''); if (tl.length<10 || tl.length>13) return lgMsg('Yeni hesap için telefon numaranı yaz (örn. 0544 123 45 67).') }
     if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE, tel:(($('#lgTel')||{}).value||'').trim(), izin:!!(($('#lgIzin')||{}).checked)}}}); if(error) throw error;
       if(!data.session) return lgMsg('Hesap açıldı. E-postana gelen onay linkine tıkla, sonra burada giriş yap.', true); }
     else { const {error}=await sb.auth.signInWithPassword({email:mail,password:pass}); if(error) throw error }
