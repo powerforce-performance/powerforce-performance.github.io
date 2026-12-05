@@ -184,6 +184,8 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#3a2a10;color:#FFE0A3;border:1px solid #C9962B;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px}.demobar b{background:#C9962B;color:#1b1406;border-radius:6px;padding:2px 8px}.demobar a{margin-left:auto;background:#C9962B;color:#1b1406;font-weight:700;border-radius:8px;padding:6px 10px;text-decoration:none}.card.locked{opacity:.75}.card.locked .lockimg{display:flex;align-items:center;justify-content:center;font-size:38px;filter:grayscale(1)}
 .sahne-bar{flex-wrap:wrap;gap:6px}.sahne-bar input{flex:1 1 100%;order:-1}.sahne-bar button{flex:1;padding:8px 0;font-size:16px}
 .pricebox{background:#1b1406;color:#FFE0A3;border:1px solid #C9962B;border-radius:14px;padding:12px;margin:10px 0;text-align:left}.pricebox .ph{font-weight:800;letter-spacing:.5px;margin-bottom:8px}.prow{display:flex;align-items:center;gap:10px;background:#2a1f0c;border-radius:10px;padding:10px 12px;margin:6px 0;color:#FFE0A3;text-decoration:none}.prow b{margin-left:auto;color:#fff;font-size:16px}.prow em{font-style:normal;background:#C9962B;color:#1b1406;border-radius:8px;padding:4px 10px;font-weight:800}.pricebox .pn{font-size:12px;opacity:.85;margin-top:6px}
+.lsec{margin:16px 0 6px;font-size:17px}.lsec span{display:block;font-size:12px;font-weight:500;color:var(--mut,#777)}
+.demobar.last{background:#5a1f0a;border-color:#EF6C00}.prow small.pnorm{display:block;font-size:11px;opacity:.7;font-weight:500}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
@@ -240,7 +242,7 @@ const I18N = {
 "Tarih":"Date","Tekrar kontrol et":"Check again","Temizle":"Clear","Test":"Test","Test ara…":"Search test…","Test bataryası":"Test battery","Test ekle":"Add test","Test eklenmedi":"No test added","Test formu":"Test form","Test girildikçe burada gelişim görünür.":"Progress appears here as tests are entered.",
 "Test girişi iptal edilsin mi?":"Cancel test entry?","Test kaydedildi ✓":"Test saved ✓","Test kayıtları":"Test records","Test kağıdı":"Test sheet","Test paketi (isteğe bağlı)":"Test battery (optional)","Test paketi *":"Test battery *","Tüm MD günleri":"All MD days","Tüm gruplar":"All groups",
 "Tüm kategoriler":"All categories","Tüm sporcular":"All athletes","Tüm testler":"All tests","Tümünü seç":"Select all","Uygun dönem":"Suitable period","Uzatıldı ✓":"Extended ✓","Vazgeç":"Cancel","WhatsApp'tan e-postamı gönder":"Send my e-mail via WhatsApp","Yeni hesap aç":"Create account",
-"Yeni misin? Ücretsiz demoyu dene.":"New here? Try the free demo.","Yeni sürüm hazır. Programın kayıtlı kalır.":"New version ready. Your program is kept.","Yenile":"Refresh","Yok / bilinmiyor":"None / unknown","Yön":"Side","Yük / RPE":"Load / RPE","Yük profili":"Load profile",
+"Yeni misin? 3 gün ücretsiz dene.":"New here? Try it free for 3 days.","Yeni sürüm hazır. Programın kayıtlı kalır.":"New version ready. Your program is kept.","Yenile":"Refresh","Yok / bilinmiyor":"None / unknown","Yön":"Side","Yük / RPE":"Load / RPE","Yük profili":"Load profile",
 "Yüklenemedi. İnternet bağlantını kontrol et.":"Could not load. Check your connection.","Zayıf":"Poor","egzersiz":"exercises","gün kaldı":"days left","hacim":"volume","kapalı":"off","temsili görsel":"representative image","toplam set":"total sets","toplam tekrar":"total reps","tüm cihazlarda":"on all devices",
 "yönetici":"admin","Çalışma":"Drill","Çevrimdışı – sonra eşitlenecek":"Offline – will sync later","Çok iyi":"Very good","Çıkış yap":"Sign out","Çıkış yapılsın mı?":"Sign out?","Ön libero":"Defensive midfielder","Önce":"Before","Önce e-postandaki onay linkine tıkla.":"Click the confirmation link in your e-mail first.",
 "Önce egzersiz seç":"Select exercises first","Önce test paketi seç":"Select a test battery first","Önerilen":"Suggested","Önerilen doz":"Suggested dose","Önerilen doz uygulandı ✓":"Suggested dose applied ✓","Önerilmez":"Not recommended","Üyelik adımları ›":"Membership steps ›","çalışma":"drills",
@@ -311,7 +313,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '41';
+const APPV = '43';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -591,7 +593,7 @@ function loginHTML(){
    <div id="lgMsg" class="lgmsg"></div>
    <div class="bar"><button class="btn bsave" id="lgIn">Giriş</button><button class="btn bvid" id="lgUp">Yeni hesap aç</button></div>
    <button class="btn bclear" id="lgFg" style="width:100%">Şifremi unuttum</button>
-   <div class="phinfo" style="margin-top:12px">🆓 <b>Yeni misin? Ücretsiz demoyu dene.</b><br>E-posta ve kendine bir şifre yazıp <b>Yeni hesap aç</b>'a bas; demo sürüm hemen açılır. Tam sürüm için uygulamadaki <b>Lisans al</b> düğmesinden paketini seçebilirsin.</div></div>`;
+   <div class="phinfo" style="margin-top:12px">🆓 <b>Yeni misin? 3 gün ücretsiz dene.</b><br>E-posta ve kendine bir şifre yazıp <b>Yeni hesap aç</b>'a bas; kütüphane, program yazma, PDF, sporcu ve test bölümleri 3 gün boyunca hemen açılır, kimseye yazman gerekmez. Rehber bölümü lisanslı sürümdedir. Sonra uygulamadaki <b>Lisans al</b> düğmesinden paketini seçebilirsin.</div></div>`;
 }
 function lgMsg(t, ok){ const e=$('#lgMsg'); if(e){ e.textContent=t; e.style.color = ok ? 'var(--ok)' : '#C00000' } }
 async function doLogin(kind){
@@ -600,7 +602,7 @@ async function doLogin(kind){
   try{
     if (kind==='fg'){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; return lgMsg('Şifre yenileme linki e-postana gönderildi.', true) }
     if (pass.length<6) return lgMsg('Şifre en az 6 karakter olmalı.');
-    if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) throw error;
+    if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE}}}); if(error) throw error;
       if(!data.session) return lgMsg('Hesap açıldı. E-postana gelen onay linkine tıkla, sonra burada giriş yap.', true); }
     else { const {error}=await sb.auth.signInWithPassword({email:mail,password:pass}); if(error) throw error }
   }catch(e){ lgMsg(/Invalid login/i.test(e.message)?'E-posta ya da şifre hatalı.':/not confirmed/i.test(e.message)?'Önce e-postandaki onay linkine tıkla.':e.message) }
@@ -622,7 +624,9 @@ async function checkLic(){
   const key='pf_lic_'+S.user.id;
   try{
     const {data, error} = await sb.rpc('lisans_durumu'); if (error) throw error;
-    S.lic = {...data, t:Date.now()}; store.set(key, S.lic);
+    S.lic = {...data, t:Date.now()};
+    if (!S.lic.gecerli && !S.lic.bitis && S.user.created_at){ const c=String(S.user.created_at).slice(0,10), b=addDays(c, TRIAL_DAYS); if (b>=today()) S.lic = {...S.lic, gecerli:true, deneme:true, bitis:b, gym:true, saha:true, yerel:1} }
+    store.set(key, S.lic);
   }catch(e){                                   // internet yoksa: son bilinen durum (en fazla 14 gün)
     const c = store.get(key, null); S.lic = (c && Date.now()-c.t < 14*864e5) ? c : {gecerli:false, hata:1};
   }
@@ -630,7 +634,10 @@ async function checkLic(){
 const PRODN = {gym:'GYM DİZAYN', saha:'SAHA DİZAYN'};
 function licOK(){ const L=S.lic||{}; if(!L.gecerli) return false; if(L.yonetici) return true; const g=L.gym!==false, sh=L.saha!==false; return APPMODE==='gym'?g : APPMODE==='saha'?sh : (g||sh) }
 /* ---------- DEMO: lisanssız hesap çok sınırlı görür ---------- */
-function isDemo(){ const L=S.lic||{}; return !!(sb && S.user && S.user.id!=='local' && (!licOK() || (L.deneme && !L.yonetici))) }
+function isDemo(){ return false }   // v42: demo kaldırıldı → kayıtla 3 gün tam deneme
+const TRIAL_DAYS = 3;
+function noLic(){ const L=S.lic||{}; return !!(sb && S.user && S.user.id!=='local' && !L.yonetici && !licOK()) }
+function trialLeft(){ const L=S.lic||{}; if(!L.deneme||!L.bitis) return null; return Math.max(0, Math.round((new Date(L.bitis)-new Date(today()))/864e5)) }
 const DEMO_MAX = 3;
 function demoSet(m){
   const d=S.data[m]; if(!d) return new Set(); if(d._demo) return d._demo;
@@ -638,10 +645,13 @@ function demoSet(m){
   d.items.forEach(x=>{ if(x.hz) return; const key = m==='gym' ? (d.groups[x.g]||x.g) : x.k; if(m==='saha' && /Sahaya dönüş/.test(x.k)) return; if(!seen.has(key)){ seen.add(key); out.add(x.c) } });
   return d._demo = out;
 }
-const PRICE_TAB = {gym:[['6 aylık','2.500 TL'],['1 yıllık','4.500 TL'],['2 yıllık','8.000 TL']], saha:[['6 aylık','3.500 TL'],['1 yıllık','6.000 TL'],['2 yıllık','10.000 TL']]};
+const PRICE_DATE = '2027-02-01';   // bu tarihten itibaren normal fiyat
+const LAUNCH = () => today() < PRICE_DATE;
+const PRICE_TAB0 = {gym:[['6 aylık','2.500 TL','5.000 TL'],['1 yıllık','4.500 TL','9.000 TL'],['2 yıllık','8.000 TL','16.000 TL']], saha:[['6 aylık','3.500 TL','7.000 TL'],['1 yıllık','6.000 TL','12.000 TL'],['2 yıllık','10.000 TL','20.000 TL']]};
+const PRICE_TAB = new Proxy({}, {get:(_,k)=>(PRICE_TAB0[k]||[]).map(([a,b,c])=>[a, LAUNCH()?b:c, LAUNCH()?c:null])});
 const PRICES_OF = () => PRICE_TAB[APPMODE==='all' ? (S.mode||'gym') : APPMODE] || PRICE_TAB.gym;
 function buyLinkP(per, fee){ const p=PRODN[APPMODE]||'GYM / SAHA DİZAYN'; return `https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+p+' '+per+' lisans ('+fee+') almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}` }
-function priceBox(){ return `<div class="pricebox"><div class="ph">💳 LİSANS ÜCRETLERİ</div>${PRICES_OF().map(([a,b])=>`<a class="prow" href="${buyLinkP(a,b)}" target="_blank" rel="noopener"><span>${a}</span><b>${b}</b><em>Seç ›</em></a>`).join('')}<div class="pn">Seçtiğin paket WhatsApp'tan e-postanla birlikte iletilir; ödeme bilgisi oradan paylaşılır. Ödeme sonrası lisans aynı gün tanımlanır.</div></div>` }
+function priceBox(){ return `<div class="pricebox"><div class="ph">💳 ${LAUNCH()?'LANSMAN FİYATLARI':'LİSANS ÜCRETLERİ'}</div>${PRICES_OF().map(([a,b,c])=>`<a class="prow" href="${buyLinkP(a,b)}" target="_blank" rel="noopener"><span>${a}${c?`<small class="pnorm">1 Şubat'tan itibaren ${c}</small>`:''}</span><b>${b}</b><em>Seç ›</em></a>`).join('')}${LAUNCH()?`<div class="pn"><b>Lansman fiyatları 31 Ocak 2027'ye kadar geçerlidir.</b> 1 Şubat 2027'den itibaren normal fiyatlar uygulanır.</div>`:''}<div class="pn">Seçtiğin paket WhatsApp'tan e-postanla birlikte iletilir; ödeme bilgisi oradan paylaşılır. Ödeme sonrası lisans aynı gün tanımlanır.</div></div>` }
 function showPrices(){ $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0 8px">${esc(PRODN[APPMODE]||'Lisans')} – tam sürüm</h3><p class="en">Tüm kütüphane, hareketli çizimler, hazır programlar, program yazma, PDF, sporcu ve test bölümleri.</p>${priceBox()}`; $('#sheet').classList.add('on') }
 function buyLink(){ const p=PRODN[APPMODE]||'GYM / SAHA DİZAYN'; return `https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+p+' lisansı almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}` }
 function lockHTML(title, txt){
@@ -652,6 +662,7 @@ function lockHTML(title, txt){
    ${other.length?`<p>${other.map(k=>`<a class="btn bvid" href="../${k}/">${PRODN[k]} uygulamasını aç</a>`).join(' ')}</p>`:''}
    <p class="en">WhatsApp: 0544 832 37 77 · Instagram: @powerforce_athletic</p></div>`;
 }
+function trialBar(){ const d=trialLeft(); const last=d!==null&&d<=1; return `<div class="demobar${last?' last':''}"><b>ÜCRETSİZ DENEME</b><span>${d===0?'Denemenin <b>son günü</b>':d===1?'Denemenin bitmesine <b>1 gün</b> kaldı':`Denemenin bitmesine <b>${d} gün</b> kaldı`} · rehber hariç her şey açık${LAUNCH()?' · lansman fiyatıyla devam et':''}</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
 function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
 function demoLock(msg){ toast(msg||'🔒 Lisanslı sürümde açılır'); }
 function lockedCard(x){ const m=S.mode;
@@ -670,8 +681,10 @@ function licHTML(){
    <p><a class="btn bsave" href="https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+(PRODN[APPMODE]||'GYM / SAHA DİZAYN')+' kaydımı yaptım. E-postam: '+(S.user.email||''))}" target="_blank" rel="noopener">WhatsApp'tan e-postamı gönder</a></p>
    <p class="en">Lisans tanımlandıktan sonra <b>Tekrar kontrol et</b>'e bas.</p>
    <div class="bar"><button class="btn bvid" id="licRetry">Tekrar kontrol et</button><button class="btn bclear" id="logout">Çıkış yap</button></div></div>`;
-  return `<div class="login"><h2>${L.bitis?'Lisans süreniz doldu':'Lisansınız yok'}</h2>
-   <p>Bu uygulamayı kullanmak için geçerli bir lisans gerekiyor${L.bitis?` (son geçerlilik: ${esc(trDate(L.bitis))})`:''}.</p>
+  const nS=(DB.s&&DB.s.recs)?Object.keys(DB.s.recs).length:0;
+  return `<div class="login"><h2>${L.bitis?'Deneme / lisans süren doldu':'Lisansınız yok'}</h2>
+   <p>Uygulamayı kullanmaya devam etmek için bir paket seç${L.bitis?` (son geçerlilik: ${esc(trDate(L.bitis))})`:''}.</p>
+   <div class="phinfo">🔒 <b>Kaydettiklerin silinmedi.</b> Programların, sporcuların ve test kayıtların hesabında duruyor${nS?` (${nS} kayıt)`:''}; lisans tanımlanınca kaldığın yerden devam edersin.</div>
    ${priceBox()}
    <p>Lisans almak ya da uzatmak için <b>Dr. İsmail Çiçek</b> ile iletişime geçin:<br><a href="https://wa.me/905448323777" target="_blank" rel="noopener">WhatsApp: 0544 832 37 77</a><br><a href="https://instagram.com/powerforce_athletic" target="_blank" rel="noopener">Instagram: @powerforce_athletic</a></p>
    <p class="en">Giriş yapılan hesap: ${esc(S.user.email||'')}</p>
@@ -701,10 +714,13 @@ function adminHTML(){
    <div class="bar"><button class="btn bsave" id="lAdd">+ Lisans ver</button></div>
    ${am==='saha' && !store.get('pf_sahafix',0) && L.length ? `<div class="phinfo">Bugüne kadar verilen lisanslarda SAHA kutusu varsayılan olarak işaretliydi; bu yüzden aşağıdaki ${L.length} kişi SAHA'yı da açabiliyor. <button class="btn bclear" id="lSahaFix">Hepsinde SAHA erişimini kapat (GYM aynen kalır)</button></div>`:''}
    <div class="count"><span>${am==='saha'?'SAHA':'GYM'} · ${L.length} lisans · ${L.filter(x=>x.aktif&&x.bitis>=t).length} aktif</span><button class="btn bclear" id="lRef">↻ Yenile</button></div>
-   ${L.map(x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}</span></div>
+   ${(()=>{ const isTr=x=>/deneme/i.test(x.notlar||'') && !/cretli/i.test(x.notlar||''); const ts=x=>String(x.created_at||x.baslangic||''); const byNew=(a,b)=>ts(b).localeCompare(ts(a));
+     const TR=L.filter(isTr).sort(byNew), PD=L.filter(x=>!isTr(x)).sort(byNew); const row=x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}${x.created_at?` · kayıt ${esc(trDate(String(x.created_at).slice(0,10)))} ${esc(new Date(x.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}`:''}</span></div>
      <div class="lacts"><button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button>
      <button class="btn bclear" data-lprod="${esc(x.email)}" data-k="gym">${x.gym!==false?'GYM ✓':'GYM ✕'}</button><button class="btn bclear" data-lprod="${esc(x.email)}" data-k="saha">${x.saha!==false?'SAHA ✓':'SAHA ✕'}</button>
-     <button class="btn bpdf" data-lpdf="${esc(x.email)}">📄 Lisans belgesi</button><button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` }).join('') || '<div class="empty">Henüz lisans yok.</div>'}`;
+     <button class="btn bpdf" data-lpdf="${esc(x.email)}">📄 Lisans belgesi</button><button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` };
+     return `<h3 class="lsec">🆓 Ücretsiz deneme <span>${TR.length} kişi · ${TR.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni kayıt en üstte</span></h3>`+(TR.map(row).join('')||'<div class="empty">Deneme kaydı yok.</div>')
+      + `<h3 class="lsec">💳 Ücretli lisanslar <span>${PD.length} kişi · ${PD.filter(x=>x.aktif&&x.bitis>=t).length} aktif</span></h3>`+(PD.map(row).join('')||'<div class="empty">Henüz ücretli lisans yok.</div>') })()}`;
 }
 /* v19: lisans belgesi (PDF) – alıcıya gönderilir */
 async function printLicense(email){
@@ -1234,7 +1250,9 @@ async function render(){
   document.querySelectorAll('.mode button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.view));
   let body = (DEMO && (S.view==='ath'||S.view==='tst'||S.view==='saved')) ? lockHTML(S.view==='tst'?'Testler lisanslı sürümde':S.view==='saved'?'Kayıtlı programlar lisanslı sürümde':'Sporcular lisanslı sürümde') : S.view==='rehber' ? guidesHTML() : S.view==='lib' ? libHTML() : S.view==='prog' ? progHTML() : S.view==='saved' ? savedHTML() : S.view==='tst' ? tstHTML() : (S.av&&S.av.p==='admin') ? adminHTML() : athHTML();
-  if (DEMO) body = demoBar() + body;
+  if (noLic()) body = licHTML();
+  else if (S.view==='rehber' && S.lic && S.lic.deneme && !S.lic.yonetici) body = lockHTML('Rehber lisanslı sürümde','Maç haftası rehberi, mevkiye özel mikrodöngüler, hazır antrenmanlar ve antrenman metotları lisansla açılır. Deneme süresince kütüphane, program yazma, PDF, sporcu ve test bölümleri tamamen açık.');
+  else if (S.lic && S.lic.deneme && !S.lic.yonetici) body = trialBar() + body;
   $('#main').innerHTML = body + `<datalist id="athl">${aths().map(a=>`<option value="${esc(a.ad)}">`).join('')}</datalist><footer class="sig">Dr. İsmail Çiçek · UEFA Fitness Coach · Instagram: @powerforce_athletic<br>sürüm ${APPV}</footer>`;
   badge();
   const ab=$('#admin'); if(ab) ab.hidden = !(S.lic && S.lic.yonetici);
@@ -1273,7 +1291,7 @@ document.addEventListener('change', async e=>{
 document.addEventListener('click', async e=>{
   const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2],[data-prices]'); if(!t) return;
   if (t.dataset.prices){ e.preventDefault(); return showPrices() }
-  if (t.dataset.licchk){ toast('Kontrol ediliyor…'); await checkLic(); if(licOK() && !isDemo()){ toast('Lisans tanımlı ✓ Tüm içerik açıldı'); sync && sync() } else toast('Henüz lisans tanımlanmamış'); return render() }
+  if (t.dataset.licchk){ toast('Kontrol ediliyor…'); await checkLic(); if(licOK() && !(S.lic&&S.lic.deneme)){ toast('Lisans tanımlı ✓ Tüm içerik açıldı'); sync && sync() } else toast('Henüz lisans tanımlanmamış'); return render() }
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
