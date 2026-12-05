@@ -184,6 +184,8 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#3a2a10;color:#FFE0A3;border:1px solid #C9962B;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px}.demobar b{background:#C9962B;color:#1b1406;border-radius:6px;padding:2px 8px}.demobar a{margin-left:auto;background:#C9962B;color:#1b1406;font-weight:700;border-radius:8px;padding:6px 10px;text-decoration:none}.card.locked{opacity:.75}.card.locked .lockimg{display:flex;align-items:center;justify-content:center;font-size:38px;filter:grayscale(1)}
 .sahne-bar{flex-wrap:wrap;gap:6px}.sahne-bar input{flex:1 1 100%;order:-1}.sahne-bar button{flex:1;padding:8px 0;font-size:16px}
 .pricebox{background:#1b1406;color:#FFE0A3;border:1px solid #C9962B;border-radius:14px;padding:12px;margin:10px 0;text-align:left}.pricebox .ph{font-weight:800;letter-spacing:.5px;margin-bottom:8px}.prow{display:flex;align-items:center;gap:10px;background:#2a1f0c;border-radius:10px;padding:10px 12px;margin:6px 0;color:#FFE0A3;text-decoration:none}.prow b{margin-left:auto;color:#fff;font-size:16px}.prow em{font-style:normal;background:#C9962B;color:#1b1406;border-radius:8px;padding:4px 10px;font-weight:800}.pricebox .pn{font-size:12px;opacity:.85;margin-top:6px}
+.phinfo.signup ol{margin:6px 0 6px 18px;padding:0}.phinfo.signup li{margin:3px 0}
+.ltabs{display:flex;gap:8px;margin:12px 0 4px}.ltabs button{flex:1;padding:10px;border-radius:12px;border:2px solid #C9962B;background:#fff;font-weight:800;cursor:pointer}.ltabs button.on{background:#C9962B;color:#1b1406}
 .lsec{margin:16px 0 6px;font-size:17px}.lsec span{display:block;font-size:12px;font-weight:500;color:var(--mut,#777)}
 .demobar.last{background:#5a1f0a;border-color:#EF6C00}.prow small.pnorm{display:block;font-size:11px;opacity:.7;font-weight:500}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
@@ -313,7 +315,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '43';
+const APPV = '44';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -593,7 +595,7 @@ function loginHTML(){
    <div id="lgMsg" class="lgmsg"></div>
    <div class="bar"><button class="btn bsave" id="lgIn">Giriş</button><button class="btn bvid" id="lgUp">Yeni hesap aç</button></div>
    <button class="btn bclear" id="lgFg" style="width:100%">Şifremi unuttum</button>
-   <div class="phinfo" style="margin-top:12px">🆓 <b>Yeni misin? 3 gün ücretsiz dene.</b><br>E-posta ve kendine bir şifre yazıp <b>Yeni hesap aç</b>'a bas; kütüphane, program yazma, PDF, sporcu ve test bölümleri 3 gün boyunca hemen açılır, kimseye yazman gerekmez. Rehber bölümü lisanslı sürümdedir. Sonra uygulamadaki <b>Lisans al</b> düğmesinden paketini seçebilirsin.</div></div>`;
+   <div class="phinfo signup" style="margin-top:12px">🆓 <b>Yeni misin? 3 gün ücretsiz dene.</b> Kimseye yazmana gerek yok:<ol><li><b>E-posta</b> adresini yaz.</li><li>Kendine en az 6 karakterlik bir <b>şifre</b> belirle.</li><li><b>Yeni hesap aç</b> düğmesine bas.</li><li>E-postana onay linki gelirse ona tıkla, sonra buradan <b>Giriş</b> yap.</li><li>Uygulama 3 gün boyunca açılır: kütüphane, program yazma, PDF, sporcu ve testler. Rehber lisanslı sürümdedir.</li></ol>Deneme bitince uygulamadaki <b>Lisans al</b> düğmesinden paketini seç; kaydettiklerin silinmez.</div></div>`;
 }
 function lgMsg(t, ok){ const e=$('#lgMsg'); if(e){ e.textContent=t; e.style.color = ok ? 'var(--ok)' : '#C00000' } }
 async function doLogin(kind){
@@ -719,8 +721,10 @@ function adminHTML(){
      <div class="lacts"><button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button>
      <button class="btn bclear" data-lprod="${esc(x.email)}" data-k="gym">${x.gym!==false?'GYM ✓':'GYM ✕'}</button><button class="btn bclear" data-lprod="${esc(x.email)}" data-k="saha">${x.saha!==false?'SAHA ✓':'SAHA ✕'}</button>
      <button class="btn bpdf" data-lpdf="${esc(x.email)}">📄 Lisans belgesi</button><button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` };
-     return `<h3 class="lsec">🆓 Ücretsiz deneme <span>${TR.length} kişi · ${TR.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni kayıt en üstte</span></h3>`+(TR.map(row).join('')||'<div class="empty">Deneme kaydı yok.</div>')
-      + `<h3 class="lsec">💳 Ücretli lisanslar <span>${PD.length} kişi · ${PD.filter(x=>x.aktif&&x.bitis>=t).length} aktif</span></h3>`+(PD.map(row).join('')||'<div class="empty">Henüz ücretli lisans yok.</div>') })()}`;
+     const tb=S.ltab||'tr';
+     return `<div class="ltabs"><button data-ltab="tr" class="${tb==='tr'?'on':''}">🆓 Ücretsiz (${TR.length})</button><button data-ltab="pd" class="${tb==='pd'?'on':''}">💳 Ücretli (${PD.length})</button></div>`
+      + (tb==='tr' ? `<h3 class="lsec">🆓 Ücretsiz deneme <span>${TR.length} kişi · ${TR.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni kayıt en üstte</span></h3>`+(TR.map(row).join('')||'<div class="empty">Deneme kaydı yok.</div>')
+        : `<h3 class="lsec">💳 Ücretli lisanslar <span>${PD.length} kişi · ${PD.filter(x=>x.aktif&&x.bitis>=t).length} aktif · en yeni en üstte</span></h3>`+(PD.map(row).join('')||'<div class="empty">Henüz ücretli lisans yok.</div>')) })()}`;
 }
 /* v19: lisans belgesi (PDF) – alıcıya gönderilir */
 async function printLicense(email){
@@ -1291,6 +1295,7 @@ document.addEventListener('change', async e=>{
 document.addEventListener('click', async e=>{
   const t=e.target.closest('button,[data-d],[data-ath],[data-tinfo2],[data-topen2],[data-prices]'); if(!t) return;
   if (t.dataset.prices){ e.preventDefault(); return showPrices() }
+  if (t.dataset.ltab){ S.ltab=t.dataset.ltab; return render() }
   if (t.dataset.licchk){ toast('Kontrol ediliyor…'); await checkLic(); if(licOK() && !(S.lic&&S.lic.deneme)){ toast('Lisans tanımlı ✓ Tüm içerik açıldı'); sync && sync() } else toast('Henüz lisans tanımlanmamış'); return render() }
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
