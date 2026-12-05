@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '46';
+const APPV = '47';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -632,14 +632,14 @@ async function checkLic(){
   try{
     const {data, error} = await sb.rpc('lisans_durumu'); if (error) throw error;
     S.lic = {...data, t:Date.now()};
-    if (!S.lic.gecerli && !S.lic.bitis && S.user.created_at){ const c=String(S.user.created_at).slice(0,10), b=addDays(c, TRIAL_DAYS); if (b>=today()) S.lic = {...S.lic, gecerli:true, deneme:true, bitis:b, gym:true, saha:true, yerel:1} }
+    if (!S.lic.gecerli && !S.lic.bitis && S.user.created_at){ const c=String(S.user.created_at).slice(0,10), b=addDays(c, TRIAL_DAYS); if (b>=today()) S.lic = {...S.lic, gecerli:true, deneme:true, bitis:b, gym:APPMODE!=='saha', saha:APPMODE!=='gym', yerel:1} }
     store.set(key, S.lic);
   }catch(e){                                   // internet yoksa: son bilinen durum (en fazla 14 gün)
     const c = store.get(key, null); S.lic = (c && Date.now()-c.t < 14*864e5) ? c : {gecerli:false, hata:1};
   }
 }
 const PRODN = {gym:'GYM DİZAYN', saha:'SAHA DİZAYN'};
-function licOK(){ const L=S.lic||{}; if(!L.gecerli) return false; if(L.yonetici) return true; const g=L.gym!==false, sh=L.saha!==false; return APPMODE==='gym'?g : APPMODE==='saha'?sh : (g||sh) }
+function licOK(){ const L=S.lic||{}; if(!L.gecerli) return false; if(L.yonetici) return true; const g=L.gym===true, sh=L.saha===true; return APPMODE==='gym'?g : APPMODE==='saha'?sh : (g||sh) }
 /* ---------- DEMO: lisanssız hesap çok sınırlı görür ---------- */
 function isDemo(){ return false }   // v42: demo kaldırıldı → kayıtla 3 gün tam deneme
 const TRIAL_DAYS = 3;
@@ -662,7 +662,7 @@ function priceBox(){ return `<div class="pricebox"><div class="ph">💳 ${LAUNCH
 function showPrices(){ $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0 8px">${esc(PRODN[APPMODE]||'Lisans')} – tam sürüm</h3><p class="en">Tüm kütüphane, hareketli çizimler, hazır programlar, program yazma, PDF, sporcu ve test bölümleri.</p>${priceBox()}`; $('#sheet').classList.add('on') }
 function buyLink(){ const p=PRODN[APPMODE]||'GYM / SAHA DİZAYN'; return `https://wa.me/905448323777?text=${encodeURIComponent('Merhaba, '+p+' lisansı almak istiyorum. E-postam: '+((S.user&&S.user.email)||''))}` }
 function lockHTML(title, txt){
-  const L=S.lic||{}, other = L.gecerli ? ['gym','saha'].filter(k=>L[k]!==false && k!==APPMODE) : [];
+  const L=S.lic||{}, other = (L.gecerli && !L.deneme) ? ['gym','saha'].filter(k=>L[k]===true && k!==APPMODE) : [];
   return `<div class="login" style="text-align:center"><div style="font-size:44px">🔒</div><h2>${esc(title||'Bu bölüm lisanslı sürümde')}</h2>
    <p>${txt||'Demo sürümde uygulamanın yalnızca küçük bir bölümü açık. Tüm kütüphane, hareketli çizimler, hazır programlar, program yazma, PDF, sporcu ve test bölümleri lisansla açılır.'}</p>
    ${priceBox()}
@@ -675,11 +675,11 @@ function demoLock(msg){ toast(msg||'🔒 Lisanslı sürümde açılır'); }
 function lockedCard(x){ const m=S.mode;
   return `<div class="card locked" data-lock="1"><div class="im"><div class="noimg lockimg">🔒</div></div><div class="bd"><div class="nm"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
    <div class="chips"><span class="chip">${esc(m==='gym'?(x.k||''):(x.k||''))}</span></div><div class="acts"><button class="btn bsave" data-prices="1">🔑 Lisansla aç</button></div></div></div>` }
-function modesAllowed(){ const L=S.lic||{}; if(APPMODE!=='all') return [APPMODE]; if(!S.user||S.user.id==='local'||L.yonetici) return ['gym','saha']; return ['gym','saha'].filter(k=>L[k]!==false) }
+function modesAllowed(){ const L=S.lic||{}; if(APPMODE!=='all') return [APPMODE]; if(!S.user||S.user.id==='local'||L.yonetici) return ['gym','saha']; return ['gym','saha'].filter(k=>L[k]===true) }
 function licHTML(){
   const L=S.lic||{};
-  if (L.gecerli && !licOK()) return `<div class="login"><h2>${PRODN[APPMODE]||'Bu uygulama'} lisansınız yok</h2><p>Hesabınız ${['gym','saha'].filter(k=>L[k]!==false).map(k=>'<b>'+PRODN[k]+'</b>').join(' ve ')} için tanımlı.</p>
-   <p>${['gym','saha'].filter(k=>L[k]!==false).map(k=>`<a class="btn bvid" href="../${k}/">${PRODN[k]} uygulamasını aç</a>`).join(' ')}</p>
+  if (L.gecerli && !licOK()) return `<div class="login"><h2>${PRODN[APPMODE]||'Bu uygulama'} lisansınız yok</h2><p>Hesabınız ${['gym','saha'].filter(k=>L[k]===true).map(k=>'<b>'+PRODN[k]+'</b>').join(' ve ')} için tanımlı.</p>
+   <p>${['gym','saha'].filter(k=>L[k]===true).map(k=>`<a class="btn bvid" href="../${k}/">${PRODN[k]} uygulamasını aç</a>`).join(' ')}</p>
    <p>Lisans için: <a href="https://wa.me/905448323777" target="_blank" rel="noopener">WhatsApp: 0544 832 37 77</a> · <a href="https://instagram.com/powerforce_athletic" target="_blank" rel="noopener">Instagram: @powerforce_athletic</a></p>
    <div class="bar"><button class="btn bclear" id="logout">Çıkış yap</button></div></div>`;
   if (!L.bitis) return `<div class="login"><h2>Hesabın açıldı ✓</h2>
