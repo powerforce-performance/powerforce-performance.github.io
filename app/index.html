@@ -192,7 +192,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=39"></script>
+<script src="../Saha_Gorseller/sahne.js?v=50"></script>
 </head>
 <body>
 <header>
@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '49';
+const APPV = '51';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -549,6 +549,7 @@ async function shareProgram(){
 /* ---------- bulut (Supabase) + yerel önbellek ---------- */
 const SB_URL = 'https://udbiomxiguvkzkmbelqt.supabase.co';
 const SB_KEY = 'sb_publishable_XZoLQglI6nEjQhsDZj3tyA_UhvH5tb1';
+const RECOV = /type=recovery/.test(location.hash||'') || /type=recovery/.test(location.search||'');
 const sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}) : null;
 const DB = { s: store.get('pf_db_v1', {recs:{}, last:null, uid:null}) };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(16).slice(2));
@@ -614,6 +615,25 @@ async function doLogin(kind){
       if(!data.session) return lgMsg('Hesap açıldı. E-postana gelen onay linkine tıkla, sonra burada giriş yap.', true); }
     else { const {error}=await sb.auth.signInWithPassword({email:mail,password:pass}); if(error) throw error }
   }catch(e){ lgMsg(/Invalid login/i.test(e.message)?'E-posta ya da şifre hatalı.':/not confirmed/i.test(e.message)?'Önce e-postandaki onay linkine tıkla.':e.message) }
+}
+function newPassSheet(){
+  $('#sheetIn').innerHTML = `<h3 style="margin:4px 0 8px">🔑 Yeni şifre belirle</h3><p>E-postandaki linkten geldin. Yeni şifreni yaz (en az 6 karakter) ve kaydet.</p>
+  <input type="password" id="np1" placeholder="Yeni şifre" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">
+  <input type="password" id="np2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">
+  <div id="npMsg" style="min-height:18px;margin:4px 0;font-size:14px"></div>
+  <button class="btn bsave" id="npSave" style="width:100%">Şifreyi kaydet</button>`;
+  $('#sheet').classList.add('on');
+  $('#npSave').onclick = async ()=>{
+    const a=$('#np1').value||'', b=$('#np2').value||'', m=$('#npMsg');
+    const say=(t,ok)=>{ m.textContent=t; m.style.color= ok?'var(--ok)':'#C00000' };
+    if (a.length<6) return say('Şifre en az 6 karakter olmalı.');
+    if (a!==b) return say('İki şifre aynı değil.');
+    try{ const {error}=await sb.auth.updateUser({password:a}); if(error) throw error;
+      say('Şifren değişti. Uygulama açılıyor…', true);
+      try{ history.replaceState(null,'',location.pathname) }catch(e){}
+      setTimeout(()=>{ $('#sheet').classList.remove('on'); render() }, 1200);
+    }catch(e){ say(/same/i.test(e.message)?'Yeni şifre eskisinden farklı olmalı.':/expired|invalid/i.test(e.message)?'Link süresi dolmuş. Giriş ekranından tekrar "Şifremi unuttum" de.':e.message) }
+  };
 }
 async function onUser(user){
   S.user = user;
@@ -1433,9 +1453,12 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
 (async()=>{
   try{
     if (!sb){ S.user={id:'local', email:''}; return render() }      // kütüphane yüklenemezse yerel çalış
+    let recShown=false; const showRec=()=>{ if(!recShown){ recShown=true; setTimeout(newPassSheet, 400) } };
+    sb.auth.onAuthStateChange((ev, ses)=>{ if(ev==='PASSWORD_RECOVERY') showRec(); const u=ses?ses.user:null; if((u&&u.id)!==(S.user&&S.user.id)) onUser(u) });
     const {data} = await sb.auth.getSession();
-    sb.auth.onAuthStateChange((ev, ses)=>{ const u=ses?ses.user:null; if((u&&u.id)!==(S.user&&S.user.id)) onUser(u) });
     await onUser(data.session ? data.session.user : null);
+    if (RECOV && data.session) showRec();
+    if (/error_code=otp_expired|error_description/.test(location.hash||'')) setTimeout(()=>{ lgMsg && lgMsg('Linkin süresi dolmuş ya da daha önce kullanılmış. "Şifremi unuttum" ile yeni link iste.'); try{ history.replaceState(null,'',location.pathname) }catch(e){} }, 600);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */

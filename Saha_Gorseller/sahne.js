@@ -72,7 +72,25 @@
     add.forEach(m => { if (free(m.a, m.t0, m.t1)) ev.push(m) });
     ev.sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
   }
+  // v50: oyuncular birbirinin içinden geçmesin – her karede yumuşak ayırma (en az 1,0 m)
   function ppos(sc, pid, t) {
+    const C = sc._sepC || (sc._sepC = new Map());
+    let m = C.get(t);
+    if (!m) {
+      const ids = Object.keys(sc._P), q = ids.map(id => ppos0(sc, id, t).slice());
+      const MIN = 1.0;
+      for (let it = 0; it < 4; it++) {
+        for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) {
+          let dx = q[j][0] - q[i][0], dy = q[j][1] - q[i][1], d = Math.hypot(dx, dy);
+          if (d < MIN) { if (d < 1e-4) { dx = 0.7; dy = 0.7; d = 1 } const k = (MIN - d) / 2 / d; q[i][0] -= dx * k; q[i][1] -= dy * k; q[j][0] += dx * k; q[j][1] += dy * k }
+        }
+      }
+      m = {}; ids.forEach((id, i) => m[id] = q[i]);
+      if (C.size > 6) C.clear(); C.set(t, m);
+    }
+    return m[pid] || ppos0(sc, pid, t);
+  }
+  function ppos0(sc, pid, t) {
     let cur = sc._P[pid].pos;
     for (const e of sc._mv[pid]) {
       if (t >= e.t1) cur = e.b;
