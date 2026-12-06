@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '47';
+const APPV = '49';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -450,15 +450,15 @@ function libHTML(){
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
   let L = filtered(); let LK = [];
-  if (isDemo()){ const ds=demoSet(m); LK = L.filter(x=>!ds.has(x.c)); L = L.filter(x=>ds.has(x.c)) }
+  if (libLim()){ const ds=limSet(m); LK = L.filter(x=>!ds.has(x.c)); L = L.filter(x=>ds.has(x.c)) }
   const info = (m==='gym' && f.ph) ? `<div class="phinfo"><b>${esc(f.ph)}</b><br>${esc(d.phase_info[f.ph]||'')}</div>` : '';
   return `<div class="filters">${fl}</div>
    <div class="fbar"><button class="btn bclear" id="moreF">${S.more?'▴ Daha az filtre':'▾ Diğer filtreler'}${act?` (${act})`:''}</button>${anyF?'<button class="btn bclear" id="clrF">✕ Filtreleri temizle</button>':''}</div>${more}
-   ${info}<div class="count"><span>${isDemo()?`${L.length} / ${L.length+LK.length} ${m==='gym'?'egzersiz':'çalışma'} açık (demo)`:`${L.length} ${m==='gym'?'egzersiz':'çalışma'}`}</span><span>Program: ${draft().items.length}</span></div>
-   <div class="list">${L.slice(0,S.limit).map(cardHTML).join('')}${isDemo()?LK.slice(0,6).map(lockedCard).join(''):''}</div>${isDemo()&&LK.length?`<div class="gnote" style="text-align:center"><b>+${LK.length} ${m==='gym'?'egzersiz':'çalışma'} daha</b> kilitli. Hareketli çizimleri, kuralları ve dozlarıyla birlikte lisansla açılır.<br><button class="btn bsave" style="margin-top:8px" data-prices="1">🔑 Lisans ücretleri</button></div>`:''}${!isDemo()&&L.length>S.limit?`<button class="btn more" id="more">Daha fazla göster (${L.length-S.limit})</button>`:''}`;
+   ${info}<div class="count"><span>${libLim()?`${L.length} / ${L.length+LK.length} ${m==='gym'?'egzersiz':'çalışma'} açık (${onTrial()?'deneme':'demo'})`:`${L.length} ${m==='gym'?'egzersiz':'çalışma'}`}</span><span>Program: ${draft().items.length}</span></div>
+   <div class="list">${L.slice(0,S.limit).map(cardHTML).join('')}${libLim()?LK.slice(0,6).map(lockedCard).join(''):''}</div>${libLim()&&LK.length?`<div class="gnote" style="text-align:center"><b>+${LK.length} ${m==='gym'?'egzersiz':'çalışma'} daha</b> kilitli. Hareketli çizimleri, kuralları ve dozlarıyla birlikte lisansla açılır.<br><button class="btn bsave" style="margin-top:8px" data-prices="1">🔑 Lisans ücretleri</button></div>`:''}${!libLim()&&L.length>S.limit?`<button class="btn more" id="more">Daha fazla göster (${L.length-S.limit})</button>`:''}`;
 }
 function detail(c){
-  if (isDemo() && !demoSet(S.mode).has(c)) return demoLock('🔒 Bu çalışma lisanslı sürümde');
+  if (libLim() && !limSet(S.mode).has(c)) return demoLock('🔒 Bu çalışma lisanslı sürümde');
   const m=S.mode, x=S.data[m].by[c], im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x);
   const rows = m==='gym'
     ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
@@ -601,6 +601,7 @@ function loginHTML(){
    <button class="btn bclear" id="lgFg" style="width:100%">Şifremi unuttum</button>
    <div class="phinfo signup" style="margin-top:12px">🆓 <b>Yeni misin? 3 gün ücretsiz dene.</b> Kimseye yazmana gerek yok:<ol><li><b>E-posta</b> adresini yaz.</li><li>Kendine en az 6 karakterlik bir <b>şifre</b> belirle.</li><li><b>Telefon</b> numaranı yaz.</li><li><b>Yeni hesap aç</b> düğmesine bas.</li><li>E-postana onay linki gelirse ona tıkla, sonra buradan <b>Giriş</b> yap.</li><li>Uygulama 3 gün boyunca açılır: kütüphane, program yazma, PDF, sporcu ve testler. Rehber lisanslı sürümdedir.</li></ol>Deneme bitince uygulamadaki <b>Lisans al</b> düğmesinden paketini seç; kaydettiklerin silinmez.</div></div>`;
 }
+function devId(){ try{ let d=localStorage.getItem('pf_dev'); if(!d){ d=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); localStorage.setItem('pf_dev',d) } return d }catch(e){ return '' } }
 function lgMsg(t, ok){ const e=$('#lgMsg'); if(e){ e.textContent=t; e.style.color = ok ? 'var(--ok)' : '#C00000' } }
 async function doLogin(kind){
   const mail=($('#lgMail').value||'').trim(), pass=$('#lgPass').value||'';
@@ -609,7 +610,7 @@ async function doLogin(kind){
     if (kind==='fg'){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; return lgMsg('Şifre yenileme linki e-postana gönderildi.', true) }
     if (pass.length<6) return lgMsg('Şifre en az 6 karakter olmalı.');
     if (kind==='up'){ const tl=((($('#lgTel')||{}).value)||'').replace(/\D/g,''); if (tl.length<10 || tl.length>13) return lgMsg('Yeni hesap için telefon numaranı yaz (örn. 0544 123 45 67).') }
-    if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE, tel:(($('#lgTel')||{}).value||'').trim(), izin:!!(($('#lgIzin')||{}).checked)}}}); if(error) throw error;
+    if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE, cihaz:devId(), tel:(($('#lgTel')||{}).value||'').trim(), izin:!!(($('#lgIzin')||{}).checked)}}}); if(error) throw error;
       if(!data.session) return lgMsg('Hesap açıldı. E-postana gelen onay linkine tıkla, sonra burada giriş yap.', true); }
     else { const {error}=await sb.auth.signInWithPassword({email:mail,password:pass}); if(error) throw error }
   }catch(e){ lgMsg(/Invalid login/i.test(e.message)?'E-posta ya da şifre hatalı.':/not confirmed/i.test(e.message)?'Önce e-postandaki onay linkine tıkla.':e.message) }
@@ -644,6 +645,15 @@ function licOK(){ const L=S.lic||{}; if(!L.gecerli) return false; if(L.yonetici)
 function isDemo(){ return false }   // v42: demo kaldırıldı → kayıtla 3 gün tam deneme
 const TRIAL_DAYS = 3;
 function noLic(){ const L=S.lic||{}; return !!(sb && S.user && S.user.id!=='local' && !L.yonetici && !licOK()) }
+const TRIAL_MAX = 3;
+const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["IS-16","IS-18","IS-03","MI-03","MI-04","MI-05","KO-10","KO-01","KO-02","SP-39","SP-40","SP-38","CV-04","CV-13","CV-01","PD-31","PD-09","PD-22","RON-03","RON-04","RON-05","POS-37","POS-07","POS-36","SSG-50","SSG-36","SSG-38","MSG-54","MSG-55","MSG-46","LSG-23","LSG-27","LSG-26","GEC-01","GEC-02","GEC-03","FIN-11","FIN-21","FIN-26","TAK-05","TAK-20","TAK-01","ENT-01","ENT-02","ENT-03","HIT-02","HIT-01","HIT-03","SDY-01","SDY-02","SDY-11","DAY-03","DAY-04","DAY-01","MB-01","MB-02","MB-03","TOP-08","TOP-09","TOP-02","REC-04","REC-01","REC-02"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
+function libLim(){ return isDemo() || onTrial() }
+function limSet(m){ return onTrial() ? new Set(TRIAL_TOP[m]||[]) : demoSet(m) }
+function onTrial(){ const L=S.lic||{}; return !!(L.deneme && !L.yonetici) }
+function quota(){ const q=dbGet('kota_'+appMode()); return (q && q.ids) || [] }
+function quotaFull(){ const d=draft(); return onTrial() && !(d.id && quota().includes(d.id)) && quota().length>=TRIAL_MAX }
+function quotaAdd(){ if(!onTrial()) return; const d=draft(); if(!d.id){ d.id=uid(); saveDraft(d) } const q=quota(); if(!q.includes(d.id)) dbPut('kota', 'kota_'+appMode(), {ids:[...q, d.id], mode:appMode()}) }
+function trialLimit(){ $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0 8px">🔒 Deneme sınırına ulaştın</h3><p>Ücretsiz denemede en fazla <b>${TRIAL_MAX} program</b> oluşturabilirsin. Yeni programlar, sınırsız kayıt ve PDF için paketini seç; oluşturduğun programlar silinmez.</p>${priceBox()}`; $('#sheet').classList.add('on') }
 function trialLeft(){ const L=S.lic||{}; if(!L.deneme||!L.bitis) return null; return Math.max(0, Math.round((new Date(L.bitis)-new Date(today()))/864e5)) }
 const DEMO_MAX = 3;
 function demoSet(m){
@@ -669,7 +679,7 @@ function lockHTML(title, txt){
    ${other.length?`<p>${other.map(k=>`<a class="btn bvid" href="../${k}/">${PRODN[k]} uygulamasını aç</a>`).join(' ')}</p>`:''}
    <p class="en">WhatsApp: 0544 832 37 77 · Instagram: @powerforce_athletic</p></div>`;
 }
-function trialBar(){ const d=trialLeft(); const last=d!==null&&d<=1; return `<div class="demobar${last?' last':''}"><b>ÜCRETSİZ DENEME</b><span>${d===0?'Denemenin <b>son günü</b>':d===1?'Denemenin bitmesine <b>1 gün</b> kaldı':`Denemenin bitmesine <b>${d} gün</b> kaldı`} · rehber hariç her şey açık${LAUNCH()?' · lansman fiyatıyla devam et':''}</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
+function trialBar(){ const d=trialLeft(); const last=d!==null&&d<=1; return `<div class="demobar${last?' last':''}"><b>ÜCRETSİZ DENEME</b><span>${d===0?'Denemenin <b>son günü</b>':d===1?'Denemenin bitmesine <b>1 gün</b> kaldı':`Denemenin bitmesine <b>${d} gün</b> kaldı`} · program hakkı: <b>${Math.max(0,TRIAL_MAX-quota().length)}/${TRIAL_MAX}</b> · rehber hariç her şey açık${LAUNCH()?' · lansman fiyatıyla devam et':''}</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
 function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
 function demoLock(msg){ toast(msg||'🔒 Lisanslı sürümde açılır'); }
 function lockedCard(x){ const m=S.mode;
@@ -689,7 +699,8 @@ function licHTML(){
    <p class="en">Lisans tanımlandıktan sonra <b>Tekrar kontrol et</b>'e bas.</p>
    <div class="bar"><button class="btn bvid" id="licRetry">Tekrar kontrol et</button><button class="btn bclear" id="logout">Çıkış yap</button></div></div>`;
   const nS=(DB.s&&DB.s.recs)?Object.keys(DB.s.recs).length:0;
-  return `<div class="login"><h2>${L.bitis?'Deneme / lisans süren doldu':'Lisansınız yok'}</h2>
+  const rep = L.bitis && S.user.created_at && L.bitis < String(S.user.created_at).slice(0,10);
+  return `<div class="login"><h2>${rep?'Ücretsiz deneme daha önce kullanılmış':L.bitis?'Deneme / lisans süren doldu':'Lisansınız yok'}</h2>${rep?'<p>Bu telefon numarası ya da cihazla daha önce ücretsiz deneme alınmış. Devam etmek için bir paket seç.</p>':''}
    <p>Uygulamayı kullanmaya devam etmek için bir paket seç${L.bitis?` (son geçerlilik: ${esc(trDate(L.bitis))})`:''}.</p>
    <div class="phinfo">🔒 <b>Kaydettiklerin silinmedi.</b> Programların, sporcuların ve test kayıtların hesabında duruyor${nS?` (${nS} kayıt)`:''}; lisans tanımlanınca kaldığın yerden devam edersin.</div>
    ${priceBox()}
@@ -730,7 +741,7 @@ function adminHTML(){
    ${am==='saha' && !store.get('pf_sahafix',0) && L.length ? `<div class="phinfo">Bugüne kadar verilen lisanslarda SAHA kutusu varsayılan olarak işaretliydi; bu yüzden aşağıdaki ${L.length} kişi SAHA'yı da açabiliyor. <button class="btn bclear" id="lSahaFix">Hepsinde SAHA erişimini kapat (GYM aynen kalır)</button></div>`:''}
    <div class="count"><span>${am==='saha'?'SAHA':'GYM'} · ${L.length} lisans · ${L.filter(x=>x.aktif&&x.bitis>=t).length} aktif</span><button class="btn bclear" id="lRef">↻ Yenile</button></div>
    ${(()=>{ const isTr=x=>/deneme/i.test(x.notlar||'') && !/cretli/i.test(x.notlar||''); const ts=x=>String(x.olusturma||x.created_at||''); const byNew=(a,b)=>ts(b).localeCompare(ts(a));
-     const TR=L.filter(isTr).sort(byNew), PD=L.filter(x=>!isTr(x)).sort(byNew); const t1=addDays(t,1), t7=addDays(t,-7); const HT=TR.filter(x=>x.aktif!==false && x.bitis<=t1 && x.bitis>=t7).sort((a,b)=>String(a.bitis).localeCompare(String(b.bitis))); const row=x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}${x.telefon?` · 📱 ${esc(x.telefon)}${x.izin?'':' (izin yok)'}`:''}${x.olusturma?` · kayıt ${esc(new Date(x.olusturma).toLocaleDateString('tr-TR'))} ${esc(new Date(x.olusturma).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}`:''}</span></div>
+     const TR=L.filter(isTr).sort(byNew), PD=L.filter(x=>!isTr(x)).sort(byNew); const t1=addDays(t,1), t7=addDays(t,-7); const HT=TR.filter(x=>x.aktif!==false && x.bitis<=t1 && x.bitis>=t7).sort((a,b)=>String(a.bitis).localeCompare(String(b.bitis))); const row=x=>{ const d=left(x.bitis), ok=x.aktif&&d>=0; return `<div class="sv lic"><div class="t"><b>${esc(x.email)}</b><span>${esc(x.ad||'')}${x.ad?' · ':''}${x.gym!==false?'<span class="tag">GYM</span>':''}${x.saha!==false?'<span class="tag s">SAHA</span>':''}${/deneme/i.test(x.notlar||'')?'<span class="tag" style="background:#FFE0B2;color:#8a4b00">DENEME</span>':''}${/TEKRAR/.test(x.notlar||'')?'<span class="tag" style="background:#FFCDD2;color:#B71C1C">TEKRAR</span>':''} bitiş ${esc(trDate(x.bitis))} · <b style="color:${ok?(d<30?'#EF6C00':'#2E7D32'):'#C62828'}">${!x.aktif?'kapalı':d<0?'süresi doldu':d+' gün kaldı'}</b>${x.notlar?' · '+esc(x.notlar):''}${x.telefon?` · 📱 ${esc(x.telefon)}${x.izin?'':' (izin yok)'}`:''}${x.olusturma?` · kayıt ${esc(new Date(x.olusturma).toLocaleDateString('tr-TR'))} ${esc(new Date(x.olusturma).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}`:''}</span></div>
      <div class="lacts">${/deneme/i.test(x.notlar||'')&&!/cretli/i.test(x.notlar||'')?waBtn(x):''}<button class="btn bsave" data-lext="${esc(x.email)}" data-n="12">+1 yıl</button><button class="btn bsave" data-lext="${esc(x.email)}" data-n="6">+6 ay</button><button class="btn bvid" data-lext="${esc(x.email)}" data-n="1">+1 ay</button>
      <button class="btn bclear" data-lprod="${esc(x.email)}" data-k="gym">${x.gym!==false?'GYM ✓':'GYM ✕'}</button><button class="btn bclear" data-lprod="${esc(x.email)}" data-k="saha">${x.saha!==false?'SAHA ✓':'SAHA ✕'}</button>
      <button class="btn bpdf" data-lpdf="${esc(x.email)}">📄 Lisans belgesi</button><button class="btn bclear" data-ltog="${esc(x.email)}">${x.aktif?'Kapat':'Aç'}</button><button class="btn bclear" data-ldel="${esc(x.email)}">Sil</button></div></div>` };
@@ -803,7 +814,8 @@ function openSaved(id){
   $('#sheet').classList.add('on');
 }
 function saveProgram(){
-  const d=draft(); if(!d.items.length) return toast('Program boş');
+  if (quotaFull()) return trialLimit();
+  const d=draft(); if(!d.items.length) return toast('Program boş'); quotaAdd();
   if(!d.name){ d.name=(d.ath?d.ath+' – ':'')+'Program '+trDate(d.date) }
   const a = athByName(d.ath); d.athId = a ? a.id : (d.athId||'');
   if(!d.id) d.id = uid();
@@ -1088,6 +1100,10 @@ function pdfFooter(doc){
     doc.text('Dr. İsmail Çiçek · UEFA Fitness Coach', 10, H-6); doc.text(`${i}/${n}`, W/2, H-6, {align:'center'}); doc.text('Instagram: @powerforce_athletic', W-10, H-6, {align:'right'}) }
 }
 async function deliverPdf(doc, name){
+  if (onTrial()){ try{ const n=doc.getNumberOfPages(), W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
+    for(let i=1;i<=n;i++){ doc.setPage(i); try{ doc.saveGraphicsState(); doc.setGState(new doc.GState({opacity:0.13})) }catch(e){}
+      doc.setFont('dv','normal'); doc.setFontSize(46); doc.setTextColor(200,60,30); doc.text('DENEME SÜRÜMÜ', W/2, H/2, {angle:32, align:'center'}); doc.setFontSize(20); doc.text('GYM / SAHA DİZAYN · lisans için @powerforce_athletic', W/2, H/2+22, {angle:32, align:'center'});
+      try{ doc.restoreGraphicsState() }catch(e){} } }catch(e){} }
   const fn = (name||'Program').replace(/[\\/:*?"<>|]+/g,'-').slice(0,80) + '.pdf';
   const blob = doc.output('blob'); const file = new File([blob], fn, {type:'application/pdf'});
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -1267,7 +1283,7 @@ async function render(){
   $('#ttl').textContent = S.view==='ath' ? 'SPORCULAR' : S.view==='tst' ? 'TESTLER' : S.view==='rehber' ? 'REHBER' : (m==='gym' ? 'GYM DİZAYN' : 'SAHA DİZAYN');
   document.querySelectorAll('.mode button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.view));
-  let body = (DEMO && (S.view==='ath'||S.view==='tst'||S.view==='saved')) ? lockHTML(S.view==='tst'?'Testler lisanslı sürümde':S.view==='saved'?'Kayıtlı programlar lisanslı sürümde':'Sporcular lisanslı sürümde') : S.view==='rehber' ? guidesHTML() : S.view==='lib' ? libHTML() : S.view==='prog' ? progHTML() : S.view==='saved' ? savedHTML() : S.view==='tst' ? tstHTML() : (S.av&&S.av.p==='admin') ? adminHTML() : athHTML();
+  let body = (onTrial() && S.view==='tst') ? lockHTML('Testler lisanslı sürümde','Test bataryaları, test kayıtları ve gelişim grafikleri lisansla açılır. Deneme süresince kütüphane, program yazma ve sporcu bölümleri açık.') : (DEMO && (S.view==='ath'||S.view==='tst'||S.view==='saved')) ? lockHTML(S.view==='tst'?'Testler lisanslı sürümde':S.view==='saved'?'Kayıtlı programlar lisanslı sürümde':'Sporcular lisanslı sürümde') : S.view==='rehber' ? guidesHTML() : S.view==='lib' ? libHTML() : S.view==='prog' ? progHTML() : S.view==='saved' ? savedHTML() : S.view==='tst' ? tstHTML() : (S.av&&S.av.p==='admin') ? adminHTML() : athHTML();
   if (noLic()) body = licHTML();
   else if (S.view==='rehber' && S.lic && S.lic.deneme && !S.lic.yonetici) body = lockHTML('Rehber lisanslı sürümde','Maç haftası rehberi, mevkiye özel mikrodöngüler, hazır antrenmanlar ve antrenman metotları lisansla açılır. Deneme süresince kütüphane, program yazma, PDF, sporcu ve test bölümleri tamamen açık.');
   else if (S.lic && S.lic.deneme && !S.lic.yonetici) body = trialBar() + body;
@@ -1329,9 +1345,11 @@ document.addEventListener('click', async e=>{
   if (t.dataset.m){ if(S.view==='lib') S.scroll[S.mode]=window.scrollY; S.mode=t.dataset.m; if(S.view==='ath'||S.view==='tst') S.view='lib'; await render(); if(S.view==='lib') window.scrollTo(0,S.scroll[S.mode]||0); return }
   if (t.dataset.v){ if(S.view==='lib') S.scroll[S.mode]=window.scrollY; S.view=t.dataset.v; if(S.view==='ath' && (S.av||{}).p!=='test') S.av={p:'list'};
     await render(); window.scrollTo(0, S.view==='lib' ? (S.scroll[S.mode]||0) : 0); return }
+  if (onTrial() && (t.id==='share' || t.id==='tSave' || t.id==='tNew')) return demoLock(t.id==='share'?'🔒 Paylaşım lisanslı sürümde':'🔒 Testler lisanslı sürümde');
   if (isDemo() && ['save','pdf','share','athSave','tSave','svAdd'].includes(t.id)) return demoLock('🔒 Kaydetme, PDF ve paylaşım lisanslı sürümde');
   if (isDemo() && (t.dataset.pdf||t.dataset.gload||t.dataset.sload)) return demoLock('🔒 Hazır programı yüklemek lisanslı sürümde');
   if (t.dataset.a && isDemo() && !inDraft(t.dataset.a) && draft().items.length>=DEMO_MAX) return demoLock('🔒 Demoda programa en fazla '+DEMO_MAX+' çalışma eklenir');
+  if (t.dataset.a && !inDraft(t.dataset.a) && draft().items.length===0 && quotaFull()) return trialLimit();
   if (t.dataset.a){ toggle(t.dataset.a); if($('#sheet').classList.contains('on')) detail(t.dataset.a); return }
   if (t.dataset.d){ return detail(t.dataset.d) }
   if (t.id==='cls'){ return $('#sheet').classList.remove('on') }
@@ -1356,7 +1374,7 @@ document.addEventListener('click', async e=>{
   if (t.id==='pFotoDel'){ const d=draft(); d.foto=''; saveDraft(d); return render() }
   if (t.id==='aFoto'){ return $('#aFotoF').click() }
   if (t.id==='applyDose'){ const d=draft(); d.items.forEach(it=>{ const x=S.data[S.mode].by[it.c]; if(x&&x.ds&&x.ds[d.md]&&!mdNo(x,d.md)){ const [a,b]=splitSR(x.ds[d.md]); it.set=a; it.rep=b; if(x.di&&x.di[d.md]) it.load=x.di[d.md] } }); saveDraft(d); toast('Önerilen doz uygulandı ✓'); return render() }
-  if (t.id==='pdf') return printProgram(draft(), S.mode);
+  if (t.id==='pdf'){ if (quotaFull()) return trialLimit(); quotaAdd(); return printProgram(draft(), S.mode) }
   if (t.id==='share') return shareProgram();
   if (t.id==='clear'){ if(await ask('Program temizlensin mi? (Kayıtlı programlar silinmez)')){ saveDraft(emptyDraft()); S.athOther=0; toast('Program temizlendi'); render() } return }
   if (t.dataset.open){ const p=dbGet(t.dataset.open); if(!p) return; await load(p.mode||'gym'); return openSaved(p.id) }
