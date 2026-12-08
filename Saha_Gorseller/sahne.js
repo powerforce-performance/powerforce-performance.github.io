@@ -6,7 +6,7 @@
     G: ['#ff8214', '#a84f05', '#1e1e1e'], K: ['#2a2a30', '#0a0a0c', '#fff'], P: ['#8c46be', '#5a2882', '#fff'], N: ['#3cc878', '#1e8246', '#1e1e1e'] };
   const CONE = { o: ['#ff7a1a', '#c44f00'], y: ['#ffd21e', '#b38f00'], b: ['#2f86ee', '#1452a8'], r: ['#e0313b', '#951820'], w: ['#f5f5f5', '#a0a0a0'] };
   const AC = { pass: '#ffe14d', shot: '#ff4b3e', move: '#ffffff', dribble: '#ffffff', sprint: '#ffa030' };
-  const SPEED = 0.45, HOLD = 1.6, REPS = 2;
+  const SPEED = 0.7, HOLD = 1.6, REPS = 2;
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   const rgb = c => Array.isArray(c) ? `rgb(${c[0]},${c[1]},${c[2]})` : c;
