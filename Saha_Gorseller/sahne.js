@@ -334,8 +334,10 @@
     bar.innerHTML = '<button data-k="z" aria-label="Başa sar">⏮</button><button data-k="b" aria-label="Önceki adım">‹</button><button data-k="rw" aria-label="2 sn geri">«</button><button data-k="p" aria-label="Duraklat">❚❚</button><button data-k="ff" aria-label="2 sn ileri">»</button><button data-k="f" aria-label="Sonraki adım">›</button><input type="range" min="0" max="1000" value="0" aria-label="Zaman">';
     el.appendChild(bar);
     const rng = bar.querySelector('input'); let t = -0.6, play = true, last = null, rep = 1, hold = 0, spd = SPEED;
+    const land = sc.W >= sc.H;          // v53: yatay saha, tepeden bakış (döndürme yok)
     const fit = () => { const w = el.clientWidth || 380, dpr = window.devicePixelRatio || 1; const hmax = opt.maxH || Math.max(420, (window.innerHeight || 800) * 0.82);
-      const h = Math.min(hmax, Math.round(w * 1.65)); const w2 = Math.min(w, Math.round(h / 1.65 * 1.05));
+      const k = land ? (sc.H / sc.W + 0.5) : 1.65;
+      const h = Math.min(hmax, Math.round(w * k)); const w2 = Math.min(w, Math.round(h / k * 1.05));
       c.style.width = w2 + 'px'; c.style.height = h + 'px'; c.style.margin = '0 auto'; c.width = Math.round(w2 * dpr); c.height = Math.round(h * dpr) };
     fit(); window.addEventListener('resize', fit);
     const jump = d => { const S = sc.steps || []; if (!S.length) return; let i = stepAt(sc, t) + d; i = Math.max(0, Math.min(S.length - 1, i)); t = S[i][0]; play = false; bar.querySelector('[data-k=p]').textContent = '▶' };
@@ -353,7 +355,7 @@
         if (t >= sc.T) { t = sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' } else t += dt * spd }
       last = ts;
       const tt = Math.max(0, Math.min(t, sc.T));
-      draw(ctx, sc, tt, { arrows: 'faint', portrait: true, footer: true, step: stepAt(sc, tt) });
+      draw(ctx, sc, tt, { arrows: 'faint', portrait: !land, footer: true, fig: land ? 1.6 : 1, step: stepAt(sc, tt) });
       rng.value = Math.round(Math.max(0, Math.min(1, t / sc.T)) * 1000); requestAnimationFrame(loop) };
     requestAnimationFrame(loop);
   }
