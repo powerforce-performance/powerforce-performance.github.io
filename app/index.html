@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '57';
+const APPV = '58';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -443,7 +443,7 @@ function libHTML(){
     const cats=[...new Set(d.items.map(x=>x.k))];
     fl = `<input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
      <select data-f="cat">${opt(cats,f.cat,'Tüm kategoriler')}</select>
-     <select data-f="md">${opt([...MDS,'MD'],f.md,'Tüm MD günleri')}</select>
+     <select data-f="md">${opt(MDS,f.md,'Tüm MD günleri')}</select>
      <select class="full" data-f="bl">${opt(['Isınma','Teknik','Kondisyon','Topa sahip olma','Oyun','Bitiriş','Toparlanma / telafi'],f.bl,'Antrenman bloğu (hepsi)')}</select>
      <select class="full" data-f="rp">${opt([...new Set(d.items.map(x=>x.rp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`;
   }
@@ -666,7 +666,7 @@ function isDemo(){ return false }   // v42: demo kaldırıldı → kayıtla 3 g�
 const TRIAL_DAYS = 3;
 function noLic(){ const L=S.lic||{}; return !!(sb && S.user && S.user.id!=='local' && !L.yonetici && !licOK()) }
 const TRIAL_MAX = 3;
-const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["IS-16","IS-18","IS-03","MI-03","MI-04","MI-05","KO-10","KO-01","KO-02","SP-39","SP-40","SP-38","CV-04","CV-13","CV-01","PD-31","PD-09","PD-22","RON-03","RON-04","RON-05","POS-37","POS-07","POS-36","SSG-50","SSG-36","SSG-38","MSG-54","MSG-55","MSG-46","LSG-23","LSG-27","LSG-26","GEC-01","GEC-02","GEC-03","FIN-11","FIN-21","FIN-26","TAK-05","TAK-20","TAK-01","ENT-01","ENT-02","ENT-03","HIT-02","HIT-01","HIT-03","SDY-01","SDY-02","SDY-11","DAY-03","DAY-04","DAY-01","MB-01","MB-02","MB-03","TOP-08","TOP-09","TOP-02","REC-04","REC-01","REC-02"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
+const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["IS-134","IS-141","IS-148","KO-10","KO-01","KO-02","SP-39","SP-40","SP-38","CV-04","CV-13","CV-01","PD-31","PD-09","PD-22","RON-03","RON-04","RON-05","POS-37","POS-07","POS-36","SSG-50","SSG-36","SSG-38","MSG-54","MSG-55","MSG-46","LSG-23","LSG-27","LSG-26","GEC-01","GEC-02","GEC-03","FIN-11","FIN-21","FIN-26","TAK-05","TAK-20","TAK-01","ENT-01","ENT-02","ENT-03","HIT-02","HIT-01","HIT-03","SDY-01","SDY-02","SDY-11","DAY-03","DAY-04","DAY-01","MB-01","MB-02","MB-03","TOP-08","TOP-09","TOP-02","REC-04","REC-01","REC-02"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
 function libLim(){ return isDemo() || onTrial() }
 function limSet(m){ return onTrial() ? new Set(TRIAL_TOP[m]||[]) : demoSet(m) }
 function onTrial(){ const L=S.lic||{}; return !!(L.deneme && !L.yonetici) }
@@ -1252,7 +1252,7 @@ function sahaGuidesHTML(){
   const chips = `<div class="gchips">${G.sheets.map(s=>`<button class="gchip ${s.k===sh.k?'on':''}" data-sgk="${s.k}">${esc(s.tr)}</button>`).join('')}</div>`;
   const head = `<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>`;
   if (sh.k==='md'){
-    const MDL=['MD+1','MD-4','MD-3','MD-2','MD-1','MD']; if(!MDL.includes(S.smd)) S.smd='MD-4';
+    const MDL=['MD+1','MD-4','MD-3','MD-2','MD-1']; if(!MDL.includes(S.smd)) S.smd='MD-4';
     const bar2 = `<div class="gchips pos">${MDL.map(k=>`<button class="gchip ${k===S.smd?'on':''}" data-smd="${k}" style="${k===S.smd?'background:'+(DAYC[k]||'#1F2937')+';border-color:'+(DAYC[k]||'#1F2937'):''}">${k}</button>`).join('')}</div>`;
     let its = sh.items.map((it,ii)=>[it,ii]).filter(([it])=>it.t==='note' || it.md===S.smd);
     if (isDemo()){ if(S.smd!=='MD-4') return chips + head + bar2 + lockHTML(S.smd+' rehberi lisanslı sürümde','Demoda yalnızca MD-4 gününün şablonu açık. Diğer günler, hazır örnek antrenmanlar ve programa yükleme lisansla açılır.'); its = its.filter(([it])=>it.t!=='ssess' || it.noload); return chips + head + bar2 + its.map(([it,ii])=> it.t==='note' ? gItem(it) : it.t==='mdh' ? mdHead(it) : sSess(it, ii, 'md')).join('') + lockHTML('Hazır örnekler lisanslı sürümde','MD-4 için profesyonel, U17 ve U13 hazır antrenmanları lisansla açılır.') }
