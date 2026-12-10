@@ -271,6 +271,15 @@
       ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = r * 1.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + u * .9, gy + u * .5); ctx.stroke(); ctx.lineCap = 'butt';
       ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(gx, gy, r * 1.6, 0, 7); ctx.fill();
       ctx.fillStyle = c[0]; ctx.beginPath(); ctx.arc(gx, gy, r * 1.15, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(gx - r * .3, gy - r * .3, r * .35, 0, 7); ctx.fill();
+    } else if (k === 'hoop') {    // koordinasyon halkası: içi boş renkli halka
+      const c = CONE[a[3]] || CONE.r, r = u * .38;
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = Math.max(1.4, u * .1); ctx.beginPath(); ctx.arc(gx + 1.5, gy + 1.5, r, 0, 7); ctx.stroke();
+      ctx.strokeStyle = c[0]; ctx.lineWidth = Math.max(1.4, u * .1); ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.stroke();
+    } else if (k === 'pad') {     // denge pedi: mavi yarım küre
+      const r = u * .34;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(gx + r * .25, gy + r * .3, r, r * .9, 0, 0, 7); ctx.fill();
+      const g = ctx.createRadialGradient(gx - r * .35, gy - r * .35, r * .1, gx, gy, r); g.addColorStop(0, '#7fb6ff'); g.addColorStop(1, '#1c5fbf');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill();
     } else if (k === 'mann') {    // manken
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(gx + u * .15, gy + u * .2, u * .55, u * .3, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#2346a8'; ctx.strokeStyle = '#0f2466'; ctx.lineWidth = 1.5; rr(ctx, gx - u * .5, gy - u * .2, u, u * .4, u * .18); ctx.fill(); ctx.stroke();
