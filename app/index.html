@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '62';
+const APPV = '63';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -636,22 +636,23 @@ function authErr(m){ m=String(m||'');
   if (/expired|invalid|otp/i.test(m)) return 'Kod ya da linkin süresi dolmuş veya daha önce kullanılmış. Yalnızca en son gelen e-posta geçerli. Gerekirse "Şifremi unuttum" ile yeni e-posta iste.';
   if (/same/i.test(m)) return 'Yeni şifre eskisinden farklı olmalı.';
   return m }
+const CODE_OK = false;   // Supabase'de özel SMTP kurulup şablona {{ .Token }} eklenince true yap
 function codeSheet(mail){
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0 8px">🔑 Şifreni yenile</h3>
-  <p><b>${esc(mail)}</b> adresine e-posta gönderildi. İki yol var:</p>
-  <ol style="margin:4px 0 8px 18px;padding:0;font-size:14px"><li>E-postadaki <b>linke</b> tıkla, ya da</li><li>E-postadaki <b>kodu</b> aşağıya yaz ve yeni şifreni belirle.</li></ol>
-  <p class="en">Birden fazla e-posta istediysen yalnızca <b>en son</b> gelen geçerlidir. Gmail aynı başlıklı e-postaları tek konuşmada toplar ve tekrar eden metni gizler: konuşmanın en altındaki son e-postayı aç, gerekirse “···” işaretine dokun. Gelen kutusunda yoksa Spam / Gereksiz klasörüne bak.</p>
-  <input type="text" id="cpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="E-postadaki kod" style="width:100%;margin:6px 0;padding:10px;font-size:18px;letter-spacing:4px;text-align:center">
+  <p><b>${esc(mail)}</b> adresine şifre yenileme e-postası gönderildi (konu: <i>Reset Your Password</i>). ${CODE_OK?'İki yol var:':'E-postadaki <b>Reset password</b> linkine tıkla, açılan sayfada yeni şifreni belirle.'}</p>
+  ${CODE_OK?`<ol style="margin:4px 0 8px 18px;padding:0;font-size:14px"><li>E-postadaki <b>linke</b> tıkla, ya da</li><li>E-postadaki <b>kodu</b> aşağıya yaz ve yeni şifreni belirle.</li></ol>`:''}
+  <p class="en">Birden fazla e-posta istediysen yalnızca <b>en son</b> gelen geçerlidir; eski linkler “süresi doldu” der. Gmail aynı başlıklı e-postaları tek konuşmada toplar ve tekrar eden metni gizler: konuşmanın en altındaki son e-postayı aç, gerekirse “···” işaretine dokun. Gelen kutusunda yoksa Spam / Gereksiz klasörüne bak. Saatte en fazla 2 e-posta gönderilebilir.</p>
+  ${CODE_OK?`<input type="text" id="cpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="E-postadaki kod" style="width:100%;margin:6px 0;padding:10px;font-size:18px;letter-spacing:4px;text-align:center">
   <input type="password" id="cp1" placeholder="Yeni şifre (en az 6 karakter)" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">
-  <input type="password" id="cp2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">
+  <input type="password" id="cp2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">`:''}
   <div id="cpMsg" style="min-height:18px;margin:4px 0;font-size:14px"></div>
-  <button class="btn bsave" id="cpSave" style="width:100%">Kodu doğrula ve şifreyi kaydet</button>
+  ${CODE_OK?`<button class="btn bsave" id="cpSave" style="width:100%">Kodu doğrula ve şifreyi kaydet</button>`:''}
   <button class="btn bclear" id="cpAgain" style="width:100%;margin-top:6px">E-posta gelmedi: yeniden gönder</button>`;
   $('#sheet').classList.add('on');
   const m=$('#cpMsg'), say=(t,ok)=>{ m.textContent=t; m.style.color= ok?'var(--ok)':'#C00000' };
   $('#cls').onclick=()=>$('#sheet').classList.remove('on');
   $('#cpAgain').onclick = async ()=>{ try{ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; say('Yeni e-posta gönderildi. Önceki e-postalar artık geçersiz; en son geleni kullan.', true) }catch(e){ say(authErr(e.message)) } };
-  $('#cpSave').onclick = async ()=>{
+  if (CODE_OK) $('#cpSave').onclick = async ()=>{
     const code=($('#cpCode').value||'').replace(/\s/g,''), a=$('#cp1').value||'', b=$('#cp2').value||'';
     if (!/^\d{6,10}$/.test(code)) return say('E-postadaki kodu yaz (yalnızca rakam).');
     if (a.length<6) return say('Şifre en az 6 karakter olmalı.');
