@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '61';
+const APPV = '62';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -619,13 +619,48 @@ async function doLogin(kind){
   const mail=($('#lgMail').value||'').trim(), pass=$('#lgPass').value||'';
   if (!mail) return lgMsg('E-posta yaz.');
   try{
-    if (kind==='fg'){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; return lgMsg('Şifre yenileme linki e-postana gönderildi.', true) }
+    if (kind==='fg'){ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; lgMsg('Şifre yenileme e-postası gönderildi. Yalnızca EN SON gelen e-posta geçerlidir.', true); return codeSheet(mail) }
     if (pass.length<6) return lgMsg('Şifre en az 6 karakter olmalı.');
     if (kind==='up'){ const tl=((($('#lgTel')||{}).value)||'').replace(/\D/g,''); if (tl.length<10 || tl.length>13) return lgMsg('Yeni hesap için telefon numaranı yaz (örn. 0544 123 45 67).') }
     if (kind==='up'){ const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{emailRedirectTo:location.origin+location.pathname, data:{app:APPMODE, cihaz:devId(), tel:(($('#lgTel')||{}).value||'').trim(), izin:!!(($('#lgIzin')||{}).checked)}}}); if(error) throw error;
       if(!data.session) return lgMsg('Hesap açıldı. E-postana gelen onay linkine tıkla, sonra burada giriş yap.', true); }
     else { const {error}=await sb.auth.signInWithPassword({email:mail,password:pass}); if(error) throw error }
-  }catch(e){ lgMsg(/Invalid login/i.test(e.message)?'E-posta ya da şifre hatalı.':/not confirmed/i.test(e.message)?'Önce e-postandaki onay linkine tıkla.':e.message) }
+  }catch(e){ lgMsg(authErr(e.message)) }
+}
+function authErr(m){ m=String(m||'');
+  const sn=m.match(/after (\d+) seconds?/i);
+  if (sn) return `Güvenlik nedeniyle yeni e-posta ${sn[1]} saniye sonra istenebilir. Biraz bekleyip tekrar dene.`;
+  if (/rate limit/i.test(m)) return 'Kısa sürede çok fazla e-posta istendi. Yaklaşık 1 saat sonra tekrar dene ya da en son gelen e-postayı kullan.';
+  if (/Invalid login/i.test(m)) return 'E-posta ya da şifre hatalı.';
+  if (/not confirmed/i.test(m)) return 'Önce e-postandaki onay linkine tıkla.';
+  if (/expired|invalid|otp/i.test(m)) return 'Kod ya da linkin süresi dolmuş veya daha önce kullanılmış. Yalnızca en son gelen e-posta geçerli. Gerekirse "Şifremi unuttum" ile yeni e-posta iste.';
+  if (/same/i.test(m)) return 'Yeni şifre eskisinden farklı olmalı.';
+  return m }
+function codeSheet(mail){
+  $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0 8px">🔑 Şifreni yenile</h3>
+  <p><b>${esc(mail)}</b> adresine e-posta gönderildi. İki yol var:</p>
+  <ol style="margin:4px 0 8px 18px;padding:0;font-size:14px"><li>E-postadaki <b>linke</b> tıkla, ya da</li><li>E-postadaki <b>kodu</b> aşağıya yaz ve yeni şifreni belirle.</li></ol>
+  <p class="en">Birden fazla e-posta istediysen yalnızca <b>en son</b> gelen geçerlidir. Gmail aynı başlıklı e-postaları tek konuşmada toplar ve tekrar eden metni gizler: konuşmanın en altındaki son e-postayı aç, gerekirse “···” işaretine dokun. Gelen kutusunda yoksa Spam / Gereksiz klasörüne bak.</p>
+  <input type="text" id="cpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="E-postadaki kod" style="width:100%;margin:6px 0;padding:10px;font-size:18px;letter-spacing:4px;text-align:center">
+  <input type="password" id="cp1" placeholder="Yeni şifre (en az 6 karakter)" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">
+  <input type="password" id="cp2" placeholder="Yeni şifre (tekrar)" autocomplete="new-password" style="width:100%;margin:6px 0;padding:10px;font-size:16px">
+  <div id="cpMsg" style="min-height:18px;margin:4px 0;font-size:14px"></div>
+  <button class="btn bsave" id="cpSave" style="width:100%">Kodu doğrula ve şifreyi kaydet</button>
+  <button class="btn bclear" id="cpAgain" style="width:100%;margin-top:6px">E-posta gelmedi: yeniden gönder</button>`;
+  $('#sheet').classList.add('on');
+  const m=$('#cpMsg'), say=(t,ok)=>{ m.textContent=t; m.style.color= ok?'var(--ok)':'#C00000' };
+  $('#cls').onclick=()=>$('#sheet').classList.remove('on');
+  $('#cpAgain').onclick = async ()=>{ try{ const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}); if(error) throw error; say('Yeni e-posta gönderildi. Önceki e-postalar artık geçersiz; en son geleni kullan.', true) }catch(e){ say(authErr(e.message)) } };
+  $('#cpSave').onclick = async ()=>{
+    const code=($('#cpCode').value||'').replace(/\s/g,''), a=$('#cp1').value||'', b=$('#cp2').value||'';
+    if (!/^\d{6,10}$/.test(code)) return say('E-postadaki kodu yaz (yalnızca rakam).');
+    if (a.length<6) return say('Şifre en az 6 karakter olmalı.');
+    if (a!==b) return say('İki şifre aynı değil.');
+    try{ const {error:e1}=await sb.auth.verifyOtp({email:mail, token:code, type:'recovery'}); if(e1) throw e1;
+      const {error:e2}=await sb.auth.updateUser({password:a}); if(e2) throw e2;
+      say('Şifren değişti. Uygulama açılıyor…', true); setTimeout(()=>{ $('#sheet').classList.remove('on'); render() }, 1200);
+    }catch(e){ say(authErr(e.message)) }
+  };
 }
 function newPassSheet(){
   $('#sheetIn').innerHTML = `<h3 style="margin:4px 0 8px">🔑 Yeni şifre belirle</h3><p>E-postandaki linkten geldin. Yeni şifreni yaz (en az 6 karakter) ve kaydet.</p>
@@ -643,7 +678,7 @@ function newPassSheet(){
       say('Şifren değişti. Uygulama açılıyor…', true);
       try{ history.replaceState(null,'',location.pathname) }catch(e){}
       setTimeout(()=>{ $('#sheet').classList.remove('on'); render() }, 1200);
-    }catch(e){ say(/same/i.test(e.message)?'Yeni şifre eskisinden farklı olmalı.':/expired|invalid/i.test(e.message)?'Link süresi dolmuş. Giriş ekranından tekrar "Şifremi unuttum" de.':e.message) }
+    }catch(e){ say(authErr(e.message)) }
   };
 }
 async function onUser(user){
@@ -1486,7 +1521,7 @@ $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') $('#sheet')
     const {data} = await sb.auth.getSession();
     await onUser(data.session ? data.session.user : null);
     if (RECOV && data.session) showRec();
-    if (/error_code=otp_expired|error_description/.test(location.hash||'')) setTimeout(()=>{ lgMsg && lgMsg('Linkin süresi dolmuş ya da daha önce kullanılmış. "Şifremi unuttum" ile yeni link iste.'); try{ history.replaceState(null,'',location.pathname) }catch(e){} }, 600);
+    if (/error_code=otp_expired|error_description/.test(location.hash||'')) setTimeout(()=>{ lgMsg && lgMsg('Bu link geçersiz: süresi dolmuş, daha önce kullanılmış ya da sonradan yeni bir e-posta istenmiş (yalnızca en son e-posta geçerli). "Şifremi unuttum" ile yeni e-posta iste ve en son geleni kullan.'); try{ history.replaceState(null,'',location.pathname) }catch(e){} }, 600);
   }catch(err){ $('#main').innerHTML='<div class="empty">Yüklenemedi. İnternet bağlantını kontrol et.</div>'; console.error(err) }
 })();
 /* v12: otomatik güncelleme – uygulama açıkken de yeni sürümü yakalar */
