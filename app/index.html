@@ -162,7 +162,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .ghead h2{font-size:16px;margin:6px 2px 4px}.gt{color:var(--mut);font-size:13px;margin:0 2px 8px;white-space:pre-line}
 .gcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
 .gh{font-weight:800;color:#fff;background:var(--teal);border-radius:8px;padding:6px 10px;margin:-2px -2px 8px;font-size:13px}
-.srow{border-left:4px solid #ccc;padding:7px 0 7px 9px;margin:6px 0;border-bottom:1px solid var(--line)}.srh{display:flex;justify-content:space-between;align-items:center}.srn{margin:4px 0 2px;font-size:14px}.srm{font-size:12.5px;color:#5C4A37}
+.sfl{display:block}.gsteps{margin:4px 0 4px 18px;padding:0}.gsteps li{margin:4px 0}.sfh{font-size:12px;font-weight:700;color:#555;margin:6px 2px 4px}.owsec{margin:14px 0}.owh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f4f4f4;border-radius:6px}.srow{border-left:4px solid #ccc;padding:7px 0 7px 9px;margin:6px 0;border-bottom:1px solid var(--line)}.srh{display:flex;justify-content:space-between;align-items:center}.srn{margin:4px 0 2px;font-size:14px}.srm{font-size:12.5px;color:#5C4A37}
 .sbk{display:inline-block;color:#fff;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700;white-space:nowrap}
 .gh2{font-weight:800;margin:14px 2px 6px;font-size:14px}
 .gnote{background:#FFF8EA;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px;white-space:pre-line}
@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1"];
-const APPV = '59';
+const APPV = '61';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -336,7 +336,7 @@ async function load(m){
   if (LANG==='en' && m==='gym'){ try{ const E=await (await fetch('data/gym_en.json')).json();
     d.items.forEach(x=>{ const e=E.items[x.c]; if(!e) return; x.tr_=x.t; Object.assign(x, e); x.en='' });
     Object.assign(d.groups, E.groups); Object.entries(E.phl||{}).forEach(([k,v])=>{ I18N[k]=v }) }catch(e){ console.warn('EN', e) } }
-  d.items.forEach(x => { x._s = norm([x.c,x.t,x.en,x.tr_,x.k,x.p,x.eq,x.m,x.s,x.ph].join(' ')) });
+  d.items.forEach(x => { x._s = norm([x.c,x.t,x.en,x.tr_,x.k,x.p,x.eq,x.m,x.s,x.ph,x.sy,x.om].join(' ')) });
   d.by = Object.fromEntries(d.items.map(x=>[x.c,x]));
   return S.data[m] = d;
 }
@@ -410,6 +410,7 @@ function filtered(skip){
     (m!=='saha' || !f.cat || x.k===f.cat) &&
     (m!=='saha' || !f.rp || x.rp===f.rp) &&
     (m!=='saha' || !f.bl || x.bl===f.bl) &&
+    (m!=='saha' || !f.sy || (x.sy && (x.sy.split(' / ').includes(f.sy) || x.sy==='Tüm sistemler'))) &&
     (!f.md || (x.md||[]).includes(f.md)) &&
     (!phInj || ((x.rh||{})[phInj]||'').split(' · ').includes(phTag)) &&
     extra.every(([k,,field,kind]) => kind==='tok' ? tokOf(x,field).includes(f[k]) : String(x[field])===f[k])
@@ -419,7 +420,7 @@ function cardHTML(x){
   const m=S.mode, im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x), on=inDraft(x.c);
   const chips = m==='gym'
     ? [x.k, x.eq, x.sr, x.i].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('') + Object.entries(x.rh||{}).filter(()=>S.f.gym.ph).slice(0,0).join('')
-    : [x.md&&x.md[0]?x.md[0]+' · '+(MDT[x.md[0]]||''):'', x.bl, x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+    : [(()=>{ const md0=(S.f.saha.md&&(x.md||[]).includes(S.f.saha.md))?S.f.saha.md:(x.md||[])[0]; return md0?md0+' · '+(MDT[md0]||''):'' })(), x.bl, x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
   const body = (im ? thumb(m,x) + (m==='gym' && x.rp ? '<span class="rep">temsili görsel</span>' : '') : `<div class="noimg">${esc(m==='gym' ? (x.nt || (x.ht ? 'NASIL YAPILIR:\n'+x.ht : 'Görsel yok · Nasıl yapılır için dokun')) : (x.nt || x.ru || 'SAHA · yalnızca video ▶'))}</div>`);
   const how = m==='gym' && x.ht && !vd ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
   return `<div class="card"><div class="im" data-d="${x.c}">${body}</div><div class="bd">
@@ -440,18 +441,28 @@ function libHTML(){
      <select data-f="md">${opt(MDS,f.md,'Tüm MD günleri')}</select>
      <select class="full" data-f="ph">${opt(d.phases,f.ph,'Rehab / RTP fazı (hepsi)')}</select>`;
   } else {
-    const cats=[...new Set(d.items.map(x=>x.k))];
-    fl = `<input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
-     <select data-f="cat">${opt(cats,f.cat,'Tüm kategoriler')}</select>
-     <select data-f="md">${opt(MDS,f.md,'Tüm MD günleri')}</select>
-     <select class="full" data-f="bl">${opt(['Isınma','Teknik','Kondisyon','Topa sahip olma','Oyun','Bitiriş','Toparlanma / telafi'],f.bl,'Antrenman bloğu (hepsi)')}</select>
-     <select class="full" data-f="rp">${opt([...new Set(d.items.map(x=>x.rp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`;
+    const cats=[...new Set(d.items.filter(x=>!x.hz && (!f.bl || x.bl===f.bl)).map(x=>x.k))];
+    fl = `<div class="full sfl"><div class="sfh">1 · Maç gününü seç</div><div class="gchips pos">${OW_MD.map(k=>`<button class="gchip ${k===f.md?'on':''}" data-sf="md|${k}" style="${k===f.md?'background:'+(DAYC[k]||'#1F2937')+';border-color:'+(DAYC[k]||'#1F2937')+';color:#fff':''}">${k}</button>`).join('')}</div>
+      <div class="sfh">2 · Antrenman bölümü</div><div class="gchips pos">${OW_BL.map((b,i)=>`<button class="gchip ${b===f.bl?'on':''}" data-sf="bl|${b}">${i<5?(i+1)+' · ':''}${esc(b)}</button>`).join('')}</div></div>
+     <input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
+     <select class="full" data-f="cat">${opt(cats,f.cat,'Çalışma türü (hepsi)')}</select>
+     ${(f.bl==='Oyun'||f.sy)?`<select class="full" data-f="sy">${opt(['4-3-3','4-4-2','4-2-3-1','3-5-2','3-4-3','4-1-4-1'],f.sy,'Oyun sistemi / diziliş (hepsi) · büyük alan oyunları')}</select>`:''}
+     ${(f.bl==='Sahaya dönüş'||f.rp)?`<select class="full" data-f="rp">${opt([...new Set(d.items.map(x=>x.rp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`:''}`;
   }
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
   let L = filtered(); let LK = [];
   if (libLim()){ const ds=limSet(m); LK = L.filter(x=>!ds.has(x.c)); L = L.filter(x=>ds.has(x.c)) }
   const info = (m==='gym' && f.ph) ? `<div class="phinfo"><b>${esc(f.ph)}</b><br>${esc(d.phase_info[f.ph]||'')}</div>` : '';
+  if (m==='saha' && f.md && OW_DAY[f.md] && !f.bl && !f.q && !f.cat && !f.rp){
+    const day=OW_DAY[f.md], ds=libLim()?limSet(m):null;
+    const sec = day.b.map(([bl,what,dk],i)=>{ const A=filtered().filter(x=>x.bl===bl), V=ds?A.filter(x=>ds.has(x.c)):A;
+      return `<div class="owsec"><div class="owh" style="border-left:6px solid ${SBC[bl]||'#5B7DB1'}"><b>${i+1} · ${esc(bl)}</b><span>${esc(dk)}</span></div><div class="en" style="margin:2px 0 6px">${esc(what)}</div>
+       <div class="list">${V.slice(0,2).map(cardHTML).join('')}</div>${A.length?`<button class="btn bclear" data-sf="bl|${esc(bl)}">${esc(bl)}: ${A.length} çalışmanın hepsini gör ›</button>`:'<div class="gnote">Bu gün için bu bölümde henüz çalışma yok.</div>'}</div>` }).join('');
+    return `<div class="filters">${fl}</div><div class="gcard" style="border-top:6px solid ${DAYC[f.md]||'#1F2937'}"><div class="gh">${esc(f.md)} · ${esc(day.t)} <span class="en">(${esc(day.d)})</span></div>
+      <div style="margin:6px 0">${esc(day.txt)}</div><div class="kv2"><b>Taktik odak</b><div>${esc(day.tf)}</div><b>Fiziksel odak</b><div>${esc(day.pf)}</div><b>Oyun formatı</b><div>${esc(day.gf)}</div></div>
+      <div class="en" style="margin-top:6px">Bölümleri sırayla seç, programına ekle.</div></div>${sec}`;
+  }
   return `<div class="filters">${fl}</div>
    <div class="fbar"><button class="btn bclear" id="moreF">${S.more?'▴ Daha az filtre':'▾ Diğer filtreler'}${act?` (${act})`:''}</button>${anyF?'<button class="btn bclear" id="clrF">✕ Filtreleri temizle</button>':''}</div>${more}
    ${info}<div class="count"><span>${libLim()?`${L.length} / ${L.length+LK.length} ${m==='gym'?'egzersiz':'çalışma'} açık (${onTrial()?'deneme':'demo'})`:`${L.length} ${m==='gym'?'egzersiz':'çalışma'}`}</span><span>Program: ${draft().items.length}</span></div>
@@ -463,7 +474,7 @@ function detail(c){
   const rows = m==='gym'
     ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
        ...Object.entries(x.rh||{}).map(([k,v])=>['Rehab '+k, v])]
-    : [['Maç haftası günü',(x.md||[]).join(' · ')],['Antrenman bloğu',x.bl],['Gün tipi',MDTL[(x.md||[])[0]]],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld],['Kaynak',x.src]];
+    : [['Maç haftası günü',(x.md||[]).join(' · ')],['Antrenman bloğu',x.bl],['Gün tipi',MDTL[(x.md||[])[0]]],['Diziliş',x.sy],['Oyun modeli',x.om],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld]];
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
     ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div>':(im?thumb(m,x):'')}
     ${m==='gym'&&x.rp?'<div class="en">Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.</div>':''}
@@ -736,8 +747,8 @@ const addMonths = (d,n) => { const x=new Date(d); x.setMonth(x.getMonth()+n); re
 const today = () => new Date().toISOString().slice(0,10);
 const appMode = () => APPMODE==='all' ? S.mode : APPMODE;          // v15: lisans ve sporcu kayıtları uygulamaya göre ayrı
 const recMode = r => r.mode || 'gym';
-const MDT = {'MD-4':'Intensive · mekanik','MD-3':'Extensive · lokomotor','MD-2':'Hız','MD-1':'Aktivasyon','MD+1':'Toparlanma / telafi','MD+2':'Telafi / test','MD':'Maç günü'};
-const MDTL = {'MD-4':'Intensive · mekanik yük (ivmelenme, fren, yön değiştirme)','MD-3':'Extensive · lokomotor yük (geniş alan, yüksek hız koşusu)','MD-2':'Hız · kısa, keskin, düşük hacim','MD-1':'Aktivasyon · reaksiyon, çok düşük hacim','MD+1':'Toparlanma / oynamayanlara telafi','MD+2':'Telafi / test günü','MD':'Maç günü · maç ısınması'};
+const MDT = {'MD-4':'Direnç','MD-3':'Hız dayanıklılığı','MD-2':'Reaksiyon hızı','MD-1':'Aktivasyon','MD+1':'Telafi (oynamayan)','MD+2':'Toparlanma','MD':'Maç günü'};
+const MDTL = {'MD-4':'Direnç günü · küçük alan, ivmelenme–fren, yön değiştirme','MD-3':'Hız dayanıklılığı günü · büyük alan, yüksek hızlı koşu ve sprint','MD-2':'Reaksiyon hızı günü · orta alan, kısa ivmelenme, tepki','MD-1':'Maç öncesi aktivasyon · az hacim, hızlı tepki','MD+1':'Maçtan sonraki gün · oynayan dinlenir, oynamayan telafi yapar','MD+2':'Toparlanma günü · hafif hareket, sprint yok','MD':'Maç günü'};
 function waNo(t){ let d=String(t||'').replace(/\D/g,''); if(!d) return ''; if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='90'+d.slice(1); if(d.length===10 && d.startsWith('5')) d='90'+d; return d }
 function waMsg(x){ const ap=x.saha!==false&&x.gym===false?'SAHA DİZAYN':'GYM DİZAYN'; const d=Math.round((new Date(x.bitis)-new Date(today()))/864e5);
   const pr=(PRICE_TAB[ap==='SAHA DİZAYN'?'saha':'gym']||[]).map(([a,b])=>a+' '+b).join(', ');
@@ -1055,7 +1066,7 @@ function testEntryHTML(){
 function testInfo(c){
   const t=tByC(c);
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(t.c)}</span>${esc(t.t)}</div>
-   <div class="kv">${[['Kategori',t.k],['Alt grup',t.s],['Ne ölçer',t.w],['Ekipman',t.eq],['Deneme',t.tr],['Birim',t.u],['Yön',t.yd],['Hedef / kriter',t.hd],['Kaynak',t.src]].filter(r=>r[1]).map(r=>`<div>${r[0]}</div><div>${esc(r[1])}</div>`).join('')}</div>
+   <div class="kv">${[['Kategori',t.k],['Alt grup',t.s],['Ne ölçer',t.w],['Ekipman',t.eq],['Deneme',t.tr],['Birim',t.u],['Yön',t.yd],['Hedef / kriter',t.hd]].filter(r=>r[1]).map(r=>`<div>${r[0]}</div><div>${esc(r[1])}</div>`).join('')}</div>
    ${t.pr?`<h4 style="margin:8px 0 4px">Nasıl yapılır</h4><div class="steps">${esc(t.pr)}</div>`:''}
    ${(t.lb||[]).some(Boolean)?`<h4 style="margin:12px 0 4px">Normlar</h4><div class="kv">${(t.lb||[]).map((x,i)=>x?`<div style="color:${RC[i]}">${RL[i]}</div><div>${esc(x)}</div>`:'').join('')}</div>`:''}
    ${t.v && /watch\?v=|youtu\.be/.test(t.v)?`<div class="acts"><a class="btn bvid" href="${t.v}" target="_blank" rel="noopener">▶ Videoyu izle</a></div>`:''}`;
@@ -1189,6 +1200,16 @@ async function loadGuides(){
   const r = await fetch(LANG==='en' ? 'data/guides_en.json' : 'data/guides.json'); S.data.guides = await r.json(); return S.data.guides;
 }
 const HEATC = {ANA:'#0B5A55', MAIN:'#0B5A55', UYGUN:'#5AA469', OK:'#5AA469', AZ:'#E9C46A', LOW:'#E9C46A', YOK:'#E5E1D8', NO:'#E5E1D8'};
+const OW_MD = ['MD+2','MD-4','MD-3','MD-2','MD-1','MD+1'];
+const OW_BL = ['Isınma','Teknik','Kondisyon','Topa sahip olma','Oyun','Toparlanma / telafi','Sahaya dönüş'];
+const OW_DAY = {
+ 'MD+2':{t:'Toparlanma günü',d:'~45 dk',txt:'Maçtan iki gün sonra. Çok hafif hareket, topla ya da topsuz; kan dolaşımı artsın, yorulmuş kas grupları toparlansın. Sprint, sert ivmelenme ve yön değiştirme yok.',tf:'Değerlendirme (maç analizi)',pf:'Toparlanma',gf:'Yok',b:[['Toparlanma / telafi','40 m %50-60 rahat adım + yürüyerek dönüş; temel ayak çalışmaları + ayak tenisi','30-45 dk'],['Isınma','Gerekirse çok hafif topla hareket (toparlanma temposu)','5-10 dk']]},
+ 'MD-4':{t:'Direnç günü',d:'70-75 dk',txt:'Haftanın ilk yüklenme günü. Dar alan, çok duel: ivmelenme–yavaşlama ve yön değiştirme sayısı en yüksek gün. Yorgunluk tazeyken karmaşıklık artırılabilir.',tf:'Savunma · bireysel / pozisyon prensipleri (1v1, 2v2)',pf:'Kas direnci, ivmelenme–fren, yön değiştirme',gf:'Küçük alan oyunları 1v1–4v4 (+KL), set 1-3 dk',b:[['Isınma','Direnç ısınması: dur-kalk, kısa ivmelenme ve fren, dar alanda yön değiştirme','10-12 dk'],['Teknik','İntensive teknik: 10-15 m kısa paslar, sık yön değiştirme, dar alan','10-15 dk'],['Kondisyon','Direnç kondisyonu (futbola özgü sürat): ivmelenme, fren, yön değiştirme, duel','10-20 dk'],['Topa sahip olma','Küçük alan topa sahip olma: 2v2–4v4','10-12 dk'],['Oyun','Küçük alan oyunu 1v1–4v4 (+KL), set 1-3 dk','10-25 dk']]},
+ 'MD-3':{t:'Hız dayanıklılığı günü',d:'85-95 dk',txt:'Haftanın en uzun ve en yüksek hacimli günü. Geniş alan; yüksek hızlı koşu ve sprint mesafesi en yüksek. Takım bütünüyle oynar.',tf:'Hücum · takım (kolektif) prensipleri',pf:'Hız dayanıklılığı, yüksek hızlı koşu, sprint',gf:'Büyük alan oyunları 8v8–10v10 (+KL), set 5-10 dk',b:[['Isınma','Hız dayanıklılığı ısınması: geniş alan, daha uzun ivmelenmeler, az sert yön değiştirme','10-12 dk'],['Teknik','Extensive teknik: 20 m ve üstü paslar, geniş alan, uzun koşular','12-15 dk'],['Kondisyon','Hız dayanıklılığı kondisyonu: maksimal / maksimale yakın koşu ve sprint, geniş alan','5-15 dk'],['Topa sahip olma','Büyük alan topa sahip olma: 8v8–10v10','10-15 dk'],['Oyun','Büyük alanda büyük oyun 8v8–10v10, set 5-10 dk','10-50 dk']]},
+ 'MD-2':{t:'Reaksiyon hızı günü',d:'60-70 dk',txt:'Hazırlık dönemi başlar: yük azalır, tempo kalır. Kısa ivmelenmeler ve tepki; sert yavaşlama az. Bacaklar yorulmadan zihin hızlı çalışır.',tf:'Dengeli · hat (ünite) prensipleri (savunma–orta saha–hücum)',pf:'Reaksiyon hızı, maksimale yakın ivmelenme, çeviklik',gf:'Orta alan oyunları 5v5–7v7 (+KL), set 3-5 dk',b:[['Isınma','Reaksiyon ısınması: tepkili çıkışlar, hızlı ayak, kısa ivmelenme','5-7 dk'],['Teknik','İntensive teknik: 10-15 m paslar, kısa kombinasyonlar, üçüncü adam','10-15 dk'],['Kondisyon','Reaksiyon hızı kondisyonu: sinyale tepki, kısa yarışlar, az sert fren','5-15 dk'],['Topa sahip olma','Orta alan topa sahip olma: 5v5–7v7','6-15 dk'],['Oyun','Orta alan oyunu 5v5–7v7, set 3-5 dk','10-25 dk']]},
+ 'MD-1':{t:'Maç öncesi aktivasyon',d:'45-60 dk',txt:'Maçtan bir gün önce: haftanın prensiplerini tekrar, sinir sistemini uyar, yorgunluk bırakma. Oyuncu yoğunluğu düşük, hacim az.',tf:'Gözden geçirme · duran toplar',pf:'Aktivasyon (hızlı tepki, hızlı karar), minimum yorgunluk',gf:'Büyük oyun 8v8–10v10 küçük / orta alanda, set ~4 dk',b:[['Isınma','Kısa direnç ısınması: dur-kalk ve kısa çıkışlar, az tekrar','10-12 dk'],['Kondisyon','Reaksiyon hızı kondisyonu: az tekrar, tam dinlenme','5-15 dk'],['Oyun','8v8–10v10 küçük / orta alanda maç provası, set ~4 dk','10-50 dk']]},
+ 'MD+1':{t:'Maçtan sonraki gün',d:'Oynayanlar: dinlenme / toparlanma · Oynamayanlar: telafi',txt:'Maçta 45-60 dakikadan fazla oynayanlar dinlenir ya da hafif toparlanma yapar. Oynamayanlar (yedekler) maçta alamadıkları yükü telafi antrenmanıyla alır: yüksek hızlı koşu ve yoğun küçük oyun.',tf:'—',pf:'Oynayanlar toparlanma · oynamayanlar telafi (maç yükü)',gf:'Oynamayanlar için küçük alan oyunu + koşu telafisi',b:[['Toparlanma / telafi','Oynayanlar: toparlanma · oynamayanlar: telafi devresi / oyunu','20-40 dk'],['Isınma','Telafi grubu için kısa ısınma','8-10 dk'],['Kondisyon','Oynamayanlar: yüksek hızlı koşu ve sprint telafisi','10-15 dk'],['Oyun','Oynamayanlar: küçük alan oyunu (yüksek yoğunluk)','10-15 dk']]}
+};
 const DAYC = {"MD+1":"#5B7DB1","MD+2":"#8C8C8C","MD-4":"#C0504D","MD-3":"#D9822B","MD-2":"#C9A227","MD-1":"#6FA85A","MD (maç)":"#1F2937","MD (match)":"#1F2937"};
 function gName(c){ const x=(S.data.gym.by||{})[c]; return x ? x.t : c }
 function gSession(it, si, ii){
@@ -1205,6 +1226,9 @@ function gItem(it, si, ii){
   if (it.t==='days') return `<div class="gh2">Gün kartları</div><div class="gdays">${it.days.map((d,j)=>`<div class="gday"><div class="gdh" style="background:${DAYC[d]||'#1F2937'}">${esc(d)}</div>${it.rows.map(r=>`<div class="gdr"><small>${esc(r.lab)}</small><div>${esc(r.vals[j])}</div></div>`).join('')}</div>`).join('')}</div>`;
   if (it.t==='heat') return `<div class="gh2">Hangi egzersiz grubu hangi gün?</div><div class="en" style="margin:0 2px 6px">ANA = günün ana işi · UYGUN = yapılabilir · AZ = düşük doz · YOK = yapılmaz</div>
     <div class="gtw"><table class="gtab heat"><thead><tr>${it.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${it.rows.map(r=>`<tr><td><b>${esc(r.lab)}</b></td>${r.vals.map(v=>`<td style="background:${HEATC[v]||'#eee'};color:${/ANA|MAIN|UYGUN|OK/.test(v)?'#fff':'#333'};text-align:center;font-weight:700">${esc(v)}</td>`).join('')}<td class="en">${esc(r.note||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  if (it.t==='tab') return `<div class="gcard">${it.title?`<div class="gh">${esc(it.title)}</div>`:''}${it.text?`<div style="margin:4px 0 8px">${esc(it.text)}</div>`:''}<div class="gtw"><table class="gtab"><thead><tr>${it.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${it.rows.map(r=>`<tr>${r.map((c,j)=>`<td>${j===0?'<b>'+esc(c)+'</b>':esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${it.note?`<div class="en" style="margin-top:6px">${esc(it.note)}</div>`:''}</div>`;
+  if (it.t==='steps') return `<div class="gcard"><div class="gh">${esc(it.title)}</div>${it.text?`<div style="margin:4px 0 6px">${esc(it.text)}</div>`:''}<ol class="gsteps">${it.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${it.note?`<div class="en">${esc(it.note)}</div>`:''}</div>`;
+  if (it.t==='sys') return `<div class="gmodel"><b>${esc(it.title)}</b><div>${esc(it.text)}</div>${(it.codes||[]).map(c=>`<div class="srn" style="margin-top:5px"><span class="gex" data-d="${esc(c)}"><span class="code">${esc(c)}</span>${esc(sName(c))} ›</span></div>`).join('')}</div>`;
   if (it.t==='pos') return `<div class="gmodel"><b>${esc(it.tr)}</b><div>${esc(it.text)}</div></div>`;
   if (it.t==='session') return gSession(it, si, ii);
   return '';
@@ -1228,13 +1252,14 @@ function guidesHTML(){
   return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${posBar}${items.map(([it,ii])=>gItem(it,si,ii)).join('')}`;
 }
 /* ---------- SAHA rehber: yaş grubu x haftalık antrenman sayısı ---------- */
-const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Topa sahip olma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358'};
+const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Topa sahip olma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358','Toparlanma / telafi':'#5B7DB1','Toparlanma':'#5B7DB1','Sahaya dönüş':'#7A6A5A'};
+function rowC(r){ return (r.sys && S.sgs && r.sys[S.sgs]) ? r.sys[S.sgs] : r.c }
 function sName(c){ const x=(S.data.saha&&S.data.saha.by||{})[c]; return x ? x.t : c }
-const BLKOF = {'Isınma':'Isınma','Teknik':'Teknik','Kondisyon':'Kondisyon','Topa sahip olma':'Topa sahip olma','Oyun':'Oyun','Toparlanma':'Toparlanma / telafi','Telafi':'Toparlanma / telafi'};
+const BLKOF = {'Toparlanma / telafi':'Toparlanma / telafi','Isınma':'Isınma','Teknik':'Teknik','Kondisyon':'Kondisyon','Topa sahip olma':'Topa sahip olma','Oyun':'Oyun','Toparlanma':'Toparlanma / telafi','Telafi':'Toparlanma / telafi'};
 function sSess(it, ii, sk){
   const en=LANG==='en';
   const rows = it.rows.map(r=>`<div class="srow" style="border-left-color:${SBC[r.bk||r.b]||'#5B7DB1'}"><div class="srh"><span class="sbk" style="background:${SBC[r.bk||r.b]||'#5B7DB1'}">${esc(r.b)}</span><b>${r.dk} ${en?'min':'dk'}</b></div>
-    <div class="srn">${r.c?`<span class="gex" data-d="${esc(r.c)}"><span class="code">${esc(r.c)}</span>${esc(sName(r.c))} ›</span>`:esc(r.t||'')}</div>
+    <div class="srn">${r.c?`<span class="gex" data-d="${esc(rowC(r))}"><span class="code">${esc(rowC(r))}</span>${esc(sName(rowC(r)))} ›</span>${r.sys?`<span class="en"> · ${S.sgs?esc(S.sgs)+(en?' system':' dizilişine göre'):(en?'pick your system above':'yukarıdan oyun sistemini seç')}</span>`:''}`:esc(r.t||'')}</div>
     <div class="srm">${[r.d&&((en?'Dose: ':'Doz: ')+r.d), r.a, r.n&&((en?'Players: ':'Oyuncu: ')+r.n), r.i].filter(Boolean).map(esc).join(' · ')}</div>${r.not_&&!it.noload?`<div class="en">${esc(r.not_)}</div>`:''}${it.noload&&BLKOF[r.bk||r.b]?`<div class="acts" style="margin-top:6px"><button class="btn bvid" data-mdlib="${esc(it.md+'|'+BLKOF[r.bk||r.b])}">📚 ${en?'Choose':''} ${esc(it.md)} ${esc(r.b)} ${en?'drills':'çalışmalarını seç'} ›</button></div>`:''}</div>`).join('');
   return `<div class="gcard"><div class="gh" style="border-left:6px solid ${DAYC[it.md]||'#1F2937'};padding-left:8px">${esc(it.day)} · ${esc(it.md)} · ${esc(it.dt)}</div>
    <div class="kv2" style="margin:8px 0"><b>${en?'Aim':'Amaç'}</b><div>${esc(it.amac)}</div><b>${en?'Time':'Süre'}</b><div>${esc(it.dur)}</div><b>${en?'Target RPE':'Hedef RPE'}</b><div>${esc(it.rpe)}</div></div>
@@ -1252,7 +1277,7 @@ function sahaGuidesHTML(){
   const chips = `<div class="gchips">${G.sheets.map(s=>`<button class="gchip ${s.k===sh.k?'on':''}" data-sgk="${s.k}">${esc(s.tr)}</button>`).join('')}</div>`;
   const head = `<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>`;
   if (sh.k==='md'){
-    const MDL=['MD+1','MD-4','MD-3','MD-2','MD-1']; if(!MDL.includes(S.smd)) S.smd='MD-4';
+    const MDL=['MD+2','MD-4','MD-3','MD-2','MD-1','MD+1']; if(!MDL.includes(S.smd)) S.smd='MD-4';
     const bar2 = `<div class="gchips pos">${MDL.map(k=>`<button class="gchip ${k===S.smd?'on':''}" data-smd="${k}" style="${k===S.smd?'background:'+(DAYC[k]||'#1F2937')+';border-color:'+(DAYC[k]||'#1F2937'):''}">${k}</button>`).join('')}</div>`;
     let its = sh.items.map((it,ii)=>[it,ii]).filter(([it])=>it.t==='note' || it.md===S.smd);
     if (isDemo()){ if(S.smd!=='MD-4') return chips + head + bar2 + lockHTML(S.smd+' rehberi lisanslı sürümde','Demoda yalnızca MD-4 gününün şablonu açık. Diğer günler, hazır örnek antrenmanlar ve programa yükleme lisansla açılır.'); its = its.filter(([it])=>it.t!=='ssess' || it.noload); return chips + head + bar2 + its.map(([it,ii])=> it.t==='note' ? gItem(it) : it.t==='mdh' ? mdHead(it) : sSess(it, ii, 'md')).join('') + lockHTML('Hazır örnekler lisanslı sürümde','MD-4 için profesyonel, U17 ve U13 hazır antrenmanları lisansla açılır.') }
@@ -1263,12 +1288,13 @@ function sahaGuidesHTML(){
   const A = sh.items.filter(i=>i.t==='sage'); if(!A.some(a=>a.k===S.sga)) S.sga=A[0].k; S.sgf=S.sgf||3; S.sgw=S.sgw||'A';
   const bar = `<div class="gh2">${en?'Age group':'Yaş grubu'}</div><div class="gchips pos">${A.map(a=>`<button class="gchip ${a.k===S.sga?'on':''}" data-sga="${a.k}">${esc(a.tr)}</button>`).join('')}</div>
    <div class="gh2">${en?'Training days per week':'Haftada kaç gün antrenman?'}</div><div class="gchips pos">${[1,2,3,4,5].map(n=>`<button class="gchip ${n==S.sgf?'on':''}" data-sgf="${n}">${n} ${en?(n>1?'days':'day'):'gün'}</button>`).join('')}</div>
-   <div class="gchips pos">${['A','B'].map(w=>`<button class="gchip ${w===S.sgw?'on':''}" data-sgw="${w}">${en?'Week':'Hafta'} ${w}</button>`).join('')}<span class="en" style="align-self:center">${en?'Alternate A and B week to week':'A ve B\'yi haftadan haftaya dönüşümlü kullan'}</span></div>`;
+   <div class="gchips pos">${['A','B'].map(w=>`<button class="gchip ${w===S.sgw?'on':''}" data-sgw="${w}">${en?'Week':'Hafta'} ${w}</button>`).join('')}<span class="en" style="align-self:center">${en?'Alternate A and B week to week':'A ve B\'yi haftadan haftaya dönüşümlü kullan'}</span></div>
+   <div class="gh2">${en?'Your game system (changes the MD-3 large-sided game)':'Oyun sistemin (MD-3 büyük alan oyununu değiştirir)'}</div><div class="gchips pos"><button class="gchip ${!S.sgs?'on':''}" data-sgs="">${en?'Mixed':'Karışık'}</button>${['4-3-3','4-4-2','4-2-3-1','3-5-2','3-4-3','4-1-4-1'].map(y=>`<button class="gchip ${y===S.sgs?'on':''}" data-sgs="${y}">${y}</button>`).join('')}</div>`;
   const age = A.find(a=>a.k===S.sga);
   const W = sh.items.find(i=>i.t==='sweek' && i.age===S.sga && i.fq==S.sgf && i.wk===S.sgw);
   const wk = W ? `<div class="gnote">${esc(W.text)}</div><div class="gcard"><div class="gh">${en?'Week plan (Sunday match)':'Haftanın planı (maç pazar)'}</div><div class="gtw"><table class="gtab"><thead><tr>${en?'<th>Day</th><th>MD</th><th>Day type</th><th>Time</th><th>RPE</th>':'<th>Gün</th><th>MD</th><th>Gün tipi</th><th>Süre</th><th>RPE</th>'}</tr></thead><tbody>${W.rows.map(r=>`<tr><td>${esc(r.day)}</td><td><b style="color:${DAYC[r.md]||'#333'}">${esc(r.md)}</b></td><td>${esc(r.tip)}</td><td>${esc(r.dur)}</td><td>${esc(r.rpe)}</td></tr>`).join('')}<tr><td>${en?'Sunday':'Pazar'}</td><td><b>MD</b></td><td>${en?'MATCH':'MAÇ'}</td><td></td><td></td></tr></tbody></table></div></div>` : '';
   const ss = sh.items.map((it,ii)=>[it,ii]).filter(([it])=>it.t==='ssess' && it.age===S.sga && it.fq==S.sgf && it.wk===S.sgw);
-  if (isDemo()) return chips + head + bar + `<div class="gmodel"><b>${esc(age.tr)}</b><div>${esc(age.text)}</div></div>` + (ss[0]?sSess(ss[0][0],ss[0][1]):'') + lockHTML('Diğer hazır antrenmanlar lisanslı sürümde',`${ss.length-1} antrenman daha (bu hafta) ve toplam 280 hazır antrenman lisansla açılır.`);
+  if (isDemo()) return chips + head + bar + `<div class="gmodel"><b>${esc(age.tr)}</b><div>${esc(age.text)}</div></div>` + (ss[0]?sSess(ss[0][0],ss[0][1]):'') + lockHTML('Diğer hazır antrenmanlar lisanslı sürümde',`${ss.length-1} antrenman daha (bu hafta) ve toplam 210 hazır antrenman lisansla açılır.`);
   return chips + head + bar + `<div class="gmodel"><b>${esc(age.tr)}</b><div>${esc(age.text)}</div></div>` + wk + ss.map(([it,ii])=>sSess(it,ii)).join('');
 }
 async function loadSahaSession(ii, sk){
@@ -1277,7 +1303,7 @@ async function loadSahaSession(ii, sk){
   if(!S.data.saha) await load('saha'); const by = S.data.saha.by; let d = draft('saha');
   if (d.items.length && !(await ask('Program taslağında çalışma var. Bu antrenman yerine yüklensin mi?'))) return;
   d = emptyDraft(); d.name = it.title; if (MDS.includes(it.md)) d.md = it.md;
-  it.rows.forEach(r=>{ const x=by[r.c]; if(!x) return; const [set,rep]=splitSR(r.d); d.items.push({c:r.c, set, rep, load:r.i||x.i||'', tempo:r.a||x.ar||'', rest:x.rs||'', note:[r.b, r.dk+' dk', r.not_].filter(Boolean).join(' · ')}) });
+  it.rows.forEach(r=>{ const rc=rowC(r), x=by[rc]; if(!x) return; const [set,rep]=splitSR(rc===r.c?r.d:(x.d||r.d)); d.items.push({c:rc, set, rep, load:r.i||x.i||'', tempo:r.a||x.ar||'', rest:x.rs||'', note:[r.b, r.dk+' dk', r.not_].filter(Boolean).join(' · ')}) });
   saveDraft(d, 'saha'); S.mode='saha'; S.view='prog'; toast('Programa yüklendi ✓'); await render(); window.scrollTo(0,0);
 }
 async function loadSession(si, ii){
@@ -1356,7 +1382,9 @@ document.addEventListener('click', async e=>{
   if (t.dataset.sga){ S.sga=t.dataset.sga; return render() }
   if (t.dataset.sgf){ S.sgf=+t.dataset.sgf; return render() }
   if (t.dataset.sgw){ S.sgw=t.dataset.sgw; return render() }
+  if (t.dataset.sgs!==undefined){ S.sgs=t.dataset.sgs; return render() }
   if (t.dataset.smd){ S.smd=t.dataset.smd; return render() }
+  if (t.dataset.sf){ const [k,v]=t.dataset.sf.split('|'); const ff=S.f.saha; ff[k]=ff[k]===v?'':v; if(k==='bl'){ ff.cat=''; if(v!=='Sahaya dönüş') ff.rp=''; if(v!=='Oyun') ff.sy='' } S.limit=40; await render(); return }
   if (t.dataset.mdlib){ const [md,bl]=t.dataset.mdlib.split('|'); S.f.saha={q:'',cat:'',md,rp:'',bl:bl||''}; S.limit=40; S.view='lib'; await render(); window.scrollTo(0,0); return }
   if (t.dataset.sload){ const [sk,ii]=t.dataset.sload.split('|'); return loadSahaSession(+ii, sk) }
   if (t.dataset.gload){ const [a,b]=t.dataset.gload.split(':').map(Number); return loadSession(a,b) }
