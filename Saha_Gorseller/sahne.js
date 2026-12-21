@@ -1,4 +1,4 @@
-/* Saha çalışması sahne çizici v12 – tepeden (kuşbakışı), dikey oynatıcı · SAHA DİZAYN · Dr. İsmail Çiçek · @powerforce_athletic
+/* Saha çalışması sahne çizici v13 – tepeden (kuşbakışı), dikey oynatıcı · SAHA DİZAYN · Dr. İsmail Çiçek · @powerforce_athletic
    Sahne: {W,H,p,z,st,n,pl,ev,b0,T,nm,code,steps,eq}
    draw(ctx, sc, t, {arrows, header, portrait, step, rep}) · thumb(sc,w,h) · player(el, sc) */
 (function (G) {
@@ -7,7 +7,8 @@
   const CONE = { o: ['#ff7a1a', '#c44f00'], y: ['#ffd21e', '#b38f00'], b: ['#2f86ee', '#1452a8'], r: ['#e0313b', '#951820'], w: ['#f5f5f5', '#a0a0a0'] };
   const AC = { pass: '#ffe14d', shot: '#ff4b3e', move: '#ffffff', dribble: '#ffffff', sprint: '#ffa030' };
   const SPEED = 0.7, HOLD = 1.6, REPS = 2;
-  const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+  const ease = t => { if (t <= 0) return 0; if (t >= 1) return 1; const r = 0.22, v = 1 / (1 - r); return t < r ? v * t * t / (2 * r) : t > 1 - r ? 1 - v * (1 - t) * (1 - t) / (2 * r) : v * (t - r / 2) };   // kısa kalkış – sabit hız – kısa duruş
+  const TRAIL = { R: '#ff8f9c', B: '#38d3e6', Y: '#ffe680', W: '#ffffff', G: '#ffb978', K: '#c9ccd6', P: '#d3a6f0', N: '#9af0bd' };
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   const rgb = c => Array.isArray(c) ? `rgb(${c[0]},${c[1]},${c[2]})` : c;
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a / 255})`;
@@ -20,12 +21,19 @@
     if (sc.v === 2 && !sc.noflow) flowify(sc, ev, P);
     ev.forEach(e => { if (e.k === 'move' || e.k === 'dribble') mv[e.a] && mv[e.a].push(e) });
     Object.keys(mv).forEach(k => { let cur = P[k].pos; mv[k].forEach(e => { e.frm = cur; if (e.o.path) { e.pts = smooth([cur].concat(e.o.path, [e.b])); e.cum = cumLen(e.pts) } cur = e.b }) });
-    sc._P = P; sc._mv = mv; sc._ev = ev; sc._p = 1; sc._hd = {};
+    // v67: her oyuncunun sabit bir numarası olur (takip edilebilsin); kısa etiketi varsa o yazılır
+    const cnt = {}; Object.keys(P).forEach(k => { const q = P[k], L = q.lab == null ? '' : String(q.lab);
+      if (L && L.length <= 2) { q.num = L; q.lab = null } else if (q.team === 'K') { q.num = 'K' } });
+    Object.keys(P).forEach(k => { const q = P[k]; if (q.num) return; const c = q.team === 'G' ? 'G' : q.team; const used = new Set(Object.values(P).filter(z => z.team === q.team).map(z => z.num));
+      let n = cnt[c] || 1; while (used.has(String(n))) n++; q.num = String(n); cnt[c] = n + 1 });
+    sc._P = P; sc._mv = mv; sc._ev = ev; sc._p = 1; sc._hd = {}; sc._ids = null; sc._ix = {}; Object.keys(P).forEach((id, i) => sc._ix[id] = i); sc._dv = sc._sg = sc._ss = null;
     const pp = (pid, t) => ppos(sc, pid, t);
     sc._bev = ev.filter(e => e.k === 'pass' || e.k === 'shot' || (e.k === 'dribble' && (!sc.v || e.o.bid)));
     sc._bev.forEach(e => { e.bid = e.o.bid || 'b'; if (e.k !== 'dribble') { e.pa = typeof e.a === 'string' ? pp(e.a, e.t0) : e.a; e.pb = typeof e.b === 'string' ? pp(e.b, e.t1) : e.b } });
+    lanes(sc);
     sc._b0 = Array.isArray(sc.b0) ? sc.b0 : (sc.b0 != null ? [['b', sc.b0]] : []);
     const ids = new Set(sc._b0.map(x => x[0])); sc._bev.forEach(e => ids.add(e.bid)); sc._bids = [...ids];
+    const nar = narrate(sc); if (nar) { sc.steps0 = sc.steps; sc.steps = nar } else (sc.steps || []).forEach(x => { x[1] = String(x[1]).replace(/^\d+[.)]\s+/, '') });
     // her adımın olayı (oku vurgulamak için)
     sc._stepEv = (sc.steps || []).map(s => ev.find(e => Math.abs(e.t0 - s[0]) < 0.011 && e.o.show !== false && (e.k !== 'move' || sc.steps.length)) || null);
     return sc;
@@ -73,22 +81,37 @@
     ev.sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
   }
   // v50: oyuncular birbirinin içinden geçmesin – her karede yumuşak ayırma (en az 1,0 m)
+  function lanes(sc) {
+    const ids = Object.keys(sc._P), tm = i => sc._P[i].team, D = []; sc._ids = ids;
+    const need = Math.min(2.3, Math.max(1.35, .031 * Math.max(sc.W, sc.H)));
+    for (let r = 0; r < 3; r++) { let add = 0;
+      sc._bev.forEach(e => { if (e.k !== 'pass' || e.o.loft || !sc._P[e.a] || !/[RBWPN]/.test(tm(e.a))) return;
+        const a = ppos(sc, e.a, e.t0), b = typeof e.b === 'string' && sc._P[e.b] ? ppos(sc, e.b, e.t1) : e.b, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 3) return;
+        const Q = []; for (let k = 2; k < 29; k += 2) { const u = k / 30, t = e.t0 + (e.t1 - e.t0) * u; const M = {}; ids.forEach(i => M[i] = ppos(sc, i, t)); Q.push([u, t, M]) }
+        ids.forEach(id => { if (id === e.a || id === e.b || tm(id) === tm(e.a) || !/[RBWPN]/.test(tm(id))) return;
+          let m = 9, tc = 0, c = 0; for (const [u, t, M] of Q) { const p = M[id], al = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; if (al < 1 || al > L - 1) continue; const d = Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dy * u); if (d < m) { m = d; tc = t; c = ((p[0] - a[0]) * -dy + (p[1] - a[1]) * dx) / L } }
+          if (m >= need - .05) return; let sg = c >= 0 ? 1 : -1, am = need - Math.abs(c); if (am <= .05) return;
+          const p = Q.find(x => x[1] === tc)[2][id], fx = p[0] - dy / L * sg * am, fy = p[1] + dx / L * sg * am; if (fx < .5 || fy < .5 || fx > sc.W - .5 || fy > sc.H - .5) { sg = -sg; am = need + Math.abs(c) }
+          D.push({ p: id, tc, n: [-dy / L * sg * am, dx / L * sg * am] }); add++ }) });
+      sc._dv = D; sc._sg = sc._ss = null; if (!add) break }
+    sc._bev.forEach(e => { if (e.k !== 'dribble') { e.pa = typeof e.a === 'string' ? ppos(sc, e.a, e.t0) : e.a; e.pb = typeof e.b === 'string' ? ppos(sc, e.b, e.t1) : e.b } });
+  }
+  function sepAt(sc, k) {
+    const G = sc._sg || (sc._sg = new Map()); let D = G.get(k); if (D) return D;
+    const t = k * .1, ids = sc._ids || (sc._ids = Object.keys(sc._P)), r = ids.map(id => ppos0(sc, id, t)), q = r.map(p => [p[0], p[1]]);
+    if (sc._dv) for (const v of sc._dv) { const d = Math.abs(t - v.tc); if (d < .8) { const w = Math.cos(d / .8 * Math.PI / 2) ** 2, i = sc._ix[v.p]; q[i][0] += v.n[0] * w; q[i][1] += v.n[1] * w } }
+    const MIN = Math.min(1.9, Math.max(1.0, .029 * Math.max(sc.W, sc.H)));
+    for (let it = 0; it < 4; it++) for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) {
+      let dx = q[j][0] - q[i][0], dy = q[j][1] - q[i][1]; if (dx > MIN || dx < -MIN || dy > MIN || dy < -MIN) continue; let d = Math.hypot(dx, dy);
+      if (d < MIN) { if (d < 1e-4) { dx = 0.7; dy = 0.7; d = 1 } const f = (MIN - d) / 2 / d; q[i][0] -= dx * f; q[i][1] -= dy * f; q[j][0] += dx * f; q[j][1] += dy * f } }
+    D = q.map((p, i) => [p[0] - r[i][0], p[1] - r[i][1]]); G.set(k, D); return D;
+  }
+  const KW = [1, 2, 3, 2, 1];
+  function sepS(sc, k) { const G = sc._ss || (sc._ss = new Map()); let D = G.get(k); if (D) return D; D = sc._ids ? sc._ids.map(() => [0, 0]) : null;
+    for (let j = -2; j <= 2; j++) { const S = sepAt(sc, k + j); if (!D) D = S.map(() => [0, 0]); for (let i = 0; i < D.length; i++) { D[i][0] += S[i][0] * KW[j + 2] / 9; D[i][1] += S[i][1] * KW[j + 2] / 9 } } G.set(k, D); return D }
   function ppos(sc, pid, t) {
-    const C = sc._sepC || (sc._sepC = new Map());
-    let m = C.get(t);
-    if (!m) {
-      const ids = Object.keys(sc._P), q = ids.map(id => ppos0(sc, id, t).slice());
-      const MIN = 1.0;
-      for (let it = 0; it < 4; it++) {
-        for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) {
-          let dx = q[j][0] - q[i][0], dy = q[j][1] - q[i][1], d = Math.hypot(dx, dy);
-          if (d < MIN) { if (d < 1e-4) { dx = 0.7; dy = 0.7; d = 1 } const k = (MIN - d) / 2 / d; q[i][0] -= dx * k; q[i][1] -= dy * k; q[j][0] += dx * k; q[j][1] += dy * k }
-        }
-      }
-      m = {}; ids.forEach((id, i) => m[id] = q[i]);
-      if (C.size > 6) C.clear(); C.set(t, m);
-    }
-    return m[pid] || ppos0(sc, pid, t);
+    const p = ppos0(sc, pid, t), i = sc._ix ? sc._ix[pid] : -1; if (!(i >= 0)) return p;
+    const x = t * 10, k = Math.floor(x), f = x - k, A = sepS(sc, k)[i], B = sepS(sc, k + 1)[i]; return [p[0] + A[0] + (B[0] - A[0]) * f, p[1] + A[1] + (B[1] - A[1]) * f];
   }
   function ppos0(sc, pid, t) {
     let cur = sc._P[pid].pos;
@@ -112,35 +135,99 @@
     out.push(P[P.length - 1]); return out }
   function cumLen(P) { const c = [0]; for (let i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return c }
   function atLen(P, C, u) { const L = C[C.length - 1] * u; let i = 1; while (i < C.length - 1 && C[i] < L) i++; const s0 = C[i - 1], s1 = C[i], f = s1 > s0 ? (L - s0) / (s1 - s0) : 0; return lerp(P[i - 1], P[i], Math.max(0, Math.min(1, f))) }
+  // top, oyuncunun önünde (bir sonraki pasın yönünde) durur; pas o noktadan çıkar, alıcının ayağında biter – hiç sıçramaz
+  let OFF = 0.85;
+  function ballSeq(sc, bid) {
+    const C = sc._bs || (sc._bs = {}); if (C[bid]) return C[bid];
+    const E = sc._bev.filter(e => e.bid === bid), z = sc._b0.find(x => x[0] === bid), S = [];
+    const dir = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); return d < .05 ? null : [dx / d, dy / d] };
+    const at = (h, t) => typeof h === 'string' ? ppos(sc, h, t) : h;
+    let h = z ? z[1] : (E.length ? E[0].a : null), d = [1, 0];
+    if (h == null) return C[bid] = null;
+    const out = e => e.k === 'dribble' ? dir(at(e.a, e.t0), at(e.a, e.t1)) : dir(at(e.a, e.t0), e.pb);
+    if (E.length) d = out(E[0]) || d;
+    S.push({ t: -99, h, d, d0: d, turn: 0 });
+    E.forEach((e, i) => { const nx = E[i + 1], cur = S[S.length - 1];
+      const od = out(e) || cur.d, src = typeof e.a === 'string' ? e.a : cur.h;
+      const hop = src !== cur.h && Math.hypot(at(src, e.t0)[0] - at(cur.h, e.t0)[0], at(src, e.t0)[1] - at(cur.h, e.t0)[1]) > .6;
+      if (hop) S.push({ t: Math.max(cur.t, e.t0 - .6), h: src, d: od, d0: od, turn: 0, roll: cur.h, rd: cur.d, t1: e.t0 });
+      if (e.k === 'dribble') { S.push({ t: e.t0, h: e.a, d: od, d0: od, turn: 0, drib: 1, t1: e.t1 }); return }
+      const p0 = at(src, e.t0), a0 = typeof src === 'string' ? [p0[0] + od[0] * OFF, p0[1] + od[1] * OFF] : p0;
+      const rc = typeof e.b === 'string', q = e.pb, b0 = rc ? [q[0] - od[0] * OFF * .9, q[1] - od[1] * OFF * .9] : q;
+      S.push({ t: e.t0, fly: 1, a: a0, b: b0, t1: e.t1, loft: e.o.loft, k: e.k });
+      const inD = rc ? [-od[0], -od[1]] : null, nd = nx && nx.k !== 'x' && (nx.a === e.b) ? out(nx) : inD;
+      S.push({ t: e.t1, h: rc ? e.b : q, d: rc ? (nd || inD) : [0, 0], d0: inD || [0, 0], turn: nx ? Math.max(.12, Math.min(.35, nx.t0 - e.t1)) : .3 });
+    });
+    return C[bid] = S;
+  }
   function bpos(sc, t, bid) {
-    if (bid === undefined) bid = 'b';
-    let last = null;
-    for (const e of sc._bev) { if (e.bid !== bid) continue; if (t >= e.t0) last = e; else break }
-    if (!last) { const z = sc._b0.find(x => x[0] === bid), h = z ? z[1] : null; if (h == null) return null; const p = typeof h === 'string' ? ppos(sc, h, t) : h; return [p[0] + 0.45, p[1] - 0.2, 0] }
-    if (last.k === 'dribble') { const p = ppos(sc, last.a, t); return [p[0] + 0.55, p[1] + 0.2 * Math.sin(t * 9), 0] }
-    if (t < last.t1) { const u = (t - last.t0) / Math.max(1e-6, last.t1 - last.t0); const q = lerp(last.pa, last.pb, u); const d = Math.hypot(last.pb[0] - last.pa[0], last.pb[1] - last.pa[1]); return [q[0], q[1], last.o.loft ? 4 * u * (1 - u) * 0.18 * d : 0] }
-    if (last.k === 'shot') return [last.pb[0], last.pb[1], 0];
-    const p = typeof last.b === 'string' ? ppos(sc, last.b, t) : last.b; return [p[0] + 0.45, p[1] - 0.2, 0];
+    const S = ballSeq(sc, bid === undefined ? 'b' : bid); if (!S) return null;
+    let k = S[0]; for (const x of S) { if (t >= x.t) k = x; else break }
+    if (k.fly) { const u = Math.max(0, Math.min(1, (t - k.t) / Math.max(1e-6, k.t1 - k.t))), q = lerp(k.a, k.b, u), L = Math.hypot(k.b[0] - k.a[0], k.b[1] - k.a[1]); return [q[0], q[1], k.loft ? 4 * u * (1 - u) * .18 * L : 0] }
+    const hp = typeof k.h === 'string' ? ppos(sc, k.h, t) : k.h; if (typeof k.h !== 'string') return [hp[0], hp[1], 0];
+    let d = k.d;
+    if (k.drib) { const p2 = ppos(sc, k.h, Math.min(t + .1, k.t1)), dx = p2[0] - hp[0], dy = p2[1] - hp[1], L = Math.hypot(dx, dy); if (L > .03 && t < k.t1 - .1) { d = [dx / L, dy / L]; k.ld = d } else d = k.ld || d }
+    else if (k.turn && t < k.t + k.turn) { const u = ease((t - k.t) / k.turn), a0 = Math.atan2(k.d0[1], k.d0[0]); let da = Math.atan2(d[1], d[0]) - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; d = [Math.cos(a0 + da * u), Math.sin(a0 + da * u)] }
+    let q = [hp[0] + d[0] * OFF, hp[1] + d[1] * OFF];
+    if (k.roll && t < k.t1) { const r = typeof k.roll === 'string' ? ppos(sc, k.roll, t) : k.roll, r2 = typeof k.roll === 'string' ? [r[0] + k.rd[0] * OFF, r[1] + k.rd[1] * OFF] : r; q = lerp(r2, q, ease((t - k.t) / Math.max(1e-6, k.t1 - k.t))) }
+    return [q[0], q[1], 0];
+  }
+
+  // v67: adım yazısı doğrudan animasyondan üretilir – ekranda ne oluyorsa o yazar (numaralar oyuncuların üstündeki numaralar)
+  const EK = n => { const m = String(n).match(/(\d)(0*)$/); if (!m) return "'ya"; const d = +m[1]; if (m[2] && d) return ({ 1: "'a", 2: "'ye", 3: "'a", 4: "'a", 5: "'ye" })[d] || "'a"; return ({ 0: "'a", 1: "'e", 2: "'ye", 3: "'e", 4: "'e", 5: "'e", 6: "'ya", 7: "'ye", 8: "'e", 9: "'a" })[d] };
+  function narrate(sc) {
+    const E = sc._bev; if (E.length < 2) return null;
+    const P = sc._P, TN = { R: 'Kırmızı', B: 'Mavi', Y: 'Sarı', W: 'Beyaz', P: 'Mor', N: 'Yeşil' }, side = {};
+    const T1 = sc._bids.map(b => { const L = E.filter(e => e.bid === b); return L.length ? { b, a: L[0].t0, z: L[L.length - 1].t1, L } : null }).filter(Boolean).sort((x, y) => x.a - y.a);
+    const use = []; let end = -1, par = 0; T1.forEach(x => { if (x.a >= end - .4) { use.push(...x.L); end = x.z } else par++ }); if (use.length < 2) return null;
+    const teams = new Set(); use.forEach(e => [e.a, e.b].forEach(i => { if (P[i]) teams.add(P[i].team) }));
+    const fld = [...teams].filter(t => t !== 'K' && t !== 'G'), nums = Object.values(P).filter(q => q.team !== 'K' && q.team !== 'G').map(q => q.num), multi = fld.length > 1 || new Set(nums).size < nums.length;
+    const nm = i => { const q = P[i]; if (!q) return ''; if (q.team === 'K') return 'Koç'; if (q.team === 'G') return 'Kaleci'; return (multi ? (TN[q.team] || '') + ' ' : '') + q.num };
+    const dat = (i, a) => { const q = P[i]; return q.team === 'K' ? 'koça' : q.team === 'G' ? 'kaleciye' : (P[a] && P[a].team === q.team ? q.num : nm(i)) + (/^\d+$/.test(q.num) ? EK(q.num) : "'ye") };
+    const run = (i, a, b) => (sc._mv[i] || []).some(e => e.k === 'move' && e.t0 < b && e.t1 > a && Math.hypot(e.b[0] - e.frm[0], e.b[1] - e.frm[1]) > 3);
+    const labs = (sc.st || []).filter(a => a[0] === 'lab' && String(a[3]).length <= 3);
+    const RB = i => P[i] && (P[i].team === 'R' || P[i].team === 'B'), ps = use.filter(e => e.k === 'pass' && RB(e.a) && RB(e.b)), coop = ps.filter(e => P[e.a].team !== P[e.b].team).length > .34 * ps.length;
+    const S = [], HE = { A: "'ya", K: "'ya" };
+    const near = (id, t) => { const q = ppos0(sc, id, t); let bs = null, bd = 6; labs.forEach(l => { const d = Math.hypot(l[1] - q[0], l[2] - q[1]); if (d < bd) { bd = d; bs = l[3] } }); return bs };
+    const kos = (id, a, b) => { const m = (sc._mv[id] || []).find(e => e.k === 'move' && e.t0 < b && e.t1 > a && Math.hypot(e.b[0] - e.frm[0], e.b[1] - e.frm[1]) > 3); const nb = use.find(e => e.t0 > a + .2 && (e.a === id || e.b === id)); const l = m && (!nb || nb.t0 > m.t1 + .3) && near(id, nb ? Math.max(m.t1, nb.t0 - .4) : sc.T); return l && /^[A-Z]$/.test(l) ? ` ve ${l}${HE[l] || "'ye"} koşar` : ' ve koşar' };
+    use.forEach((e, i) => { const nx = use[i + 1], same = nx && nx.bid === e.bid; let tx = '';
+      if (!P[e.a]) return;
+      if (e.k === 'dribble') { const d = Math.hypot(ppos0(sc, e.a, e.t1)[0] - ppos0(sc, e.a, e.t0)[0], ppos0(sc, e.a, e.t1)[1] - ppos0(sc, e.a, e.t0)[1]); tx = `${nm(e.a)} ${d < 2.5 ? 'topu kontrol eder' : 'topu sürer'}.` }
+      else if (e.k === 'shot') tx = `${nm(e.a)} kaleye vurur.`;
+      else { const pr = run(e.a, e.t0 - .1, e.t1 + .3);
+        if (P[e.b]) { const opp = !coop && P[e.a].team !== P[e.b].team && RB(e.a) && RB(e.b);
+          tx = opp ? `${nm(e.a)} pas verir, ${nm(e.b)} araya girip topu kapar.` : `${nm(e.a)}, ${run(e.b, e.t0, e.t1) ? 'koşan ' : ''}${dat(e.b, e.a)} ${e.o.loft ? 'havadan pas' : 'pas'} verir${pr ? kos(e.a, e.t0 - .1, e.t1 + .3) : ''}.` }
+        else tx = same && P[nx.a] && nx.a !== e.a ? `${nm(e.a)} boş alana oynar, ${nm(nx.a)} topa koşar.` : `${nm(e.a)} boş alana oynar.` }
+      S.push([Math.max(0, e.t0 - .12), tx]);
+      const t1 = nx ? nx.t0 : sc.T, M = Object.keys(P).filter(id => teams.has(P[id].team) && (sc._mv[id] || []).some(m => m.t0 >= e.t1 - .05 && m.t0 < t1 && Math.hypot(m.b[0] - m.frm[0], m.b[1] - m.frm[1]) > 2.5));
+      if (t1 - e.t1 > 1.1 && M.length > 1) { const go = M.map(id => { const bs = near(id, t1); return bs ? `${nm(id)} → ${bs}` : null }).filter(Boolean).slice(0, 4);
+        if (nx && nx.bid !== e.bid && P[nx.a] && /[YKGN]/.test(P[nx.a].team) && !go.length) S.push([e.t1 + .15, 'Koşan oyuncu sıraya döner, sıradaki oyuncu başlar.']); else
+        S.push([e.t1 + .15, 'Yer değişimi' + (go.length ? ': ' + go.join(', ') : ': oyuncular sıradaki yerine geçer') + (nx && nx.bid !== e.bid && P[nx.a] ? `. Sıradaki ${nm(nx.a)} başlar.` : '.')]) }
+    });
+    const t00 = S.length ? S[0][0] : 0, pre = (sc.steps || []).filter(x => x[0] < t00 - .6 && !(par || /grup|kare/i.test(x[1]))); S.unshift(...pre.map(x => [x[0], x[1].replace(/^\d+\.\s*/, '')])); if (par && S.length) S[0][1] += ' Diğer grup aynısını aynı anda yapar.'; S.par = par; return S;
   }
 
   function draw(ctx, sc, t, o) {
     prep(sc); o = o || {};
     const cw = ctx.canvas.width, ch = ctx.canvas.height;
+    const live2 = o.arrows === 'faint';
     const hd = o.header === false ? 0 : Math.round(Math.min(ch * 0.07, cw * 0.11));
     const ft = o.footer ? Math.round(Math.min(ch * 0.16, cw * 0.26)) : 0;
     const W = sc.W, H = sc.H, rot = !!o.portrait && W >= H;
     const FW = rot ? H : W, FH = rot ? W : H;            // ekrandaki alan boyutları (m)
-    const m = Math.max(1.5, 0.07 * Math.max(W, H));
+    const m = live2 ? Math.max(1.3, 0.035 * Math.max(W, H)) : Math.max(1.5, 0.07 * Math.max(W, H));
     const s = Math.min(cw / (FW + 2 * m), (ch - hd - ft) / (FH + 2 * m));
     const ox = (cw - FW * s) / 2, oy = hd + (ch - hd - ft - FH * s) / 2;
     const P = rot ? (x, y) => [ox + (H - y) * s, oy + (W - x) * s] : (x, y) => [ox + x * s, oy + (H - y) * s];
     const R = Math.min(cw, ch);
-    const u = Math.max(R * (o.portrait ? 0.03 : 0.018), Math.min(s * 1.1, R * (o.portrait ? 0.048 : 0.034))) * (o.fig || 1);   // figür ölçeği (px)
+    const u0 = Math.max(R * (o.portrait ? 0.03 : 0.018), Math.min(s * 1.1, R * (o.portrait ? 0.048 : 0.034))) * (o.fig || 1);
+    const u = live2 ? Math.max(R * .034, Math.min(s * 1.15, R * .062)) : u0;   // figür ölçeği (px)
+    if (live2) { const of = Math.max(.7, u * .9 / s); if (Math.abs(of - (sc._of || 0)) > .02) { sc._of = of; sc._bs = null } OFF = of }
     const line = pts => { ctx.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]) }) };
     const arcPts = (cx, cy, r, a0, a1, n = 40) => { const a = []; for (let i = 0; i <= n; i++) { const t2 = a0 + (a1 - a0) * i / n; a.push([cx + r * Math.cos(t2), cy + r * Math.sin(t2)]) } return a };
     // çim (biçilmiş şeritler)
-    ctx.fillStyle = '#2f7a33'; ctx.fillRect(0, 0, cw, ch);
-    const sw = Math.max(5, Math.max(W, H) / 12) * s; ctx.fillStyle = '#358a39';
+    ctx.fillStyle = '#5b7f35'; ctx.fillRect(0, 0, cw, ch);
+    const sw = Math.max(1.5, Math.max(W, H) / 26) * s; ctx.fillStyle = '#648a3c';
     if (rot) { for (let y = oy - sw * 30, i = 0; y < ch; y += sw, i++) if (i % 2) ctx.fillRect(0, y, cw, sw) }
     else { for (let x = ox - sw * 30, i = 0; x < cw; x += sw, i++) if (i % 2) ctx.fillRect(x, 0, sw, ch) }
     // bölgeler
@@ -179,22 +266,23 @@
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; for (let i = 1; i < 8; i++) { line([[x, y - hw + 2 * hw * i / 8], [x - face * d2, y - hw + 2 * hw * i / 8]]); ctx.stroke() } for (let i = 1; i < 4; i++) { line([[x - face * d2 * i / 4, y - hw], [x - face * d2 * i / 4, y + hw]]); ctx.stroke() } ctx.restore();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? Math.max(2.5, u * .2) : Math.max(2, u * .16); line(net); ctx.stroke();
         ctx.lineWidth = big ? Math.max(4, u * .3) : Math.max(3, u * .24); line([[x, y - hw], [x, y + hw]]); ctx.stroke() }
-      else if (k === 'lab') { const q = P(a[1], a[2]), fs = Math.max(11, Math.round(u * .75)); ctx.font = `800 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const w = Math.max(fs * 1.5, ctx.measureText(a[3]).width + fs * .7), h = fs * 1.45; ctx.fillStyle = 'rgba(18,24,34,0.9)'; rr(ctx, q[0] - w / 2, q[1] - h / 2, w, h, h / 2.2); ctx.fill();
-        ctx.strokeStyle = '#f3a712'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#f3a712'; ctx.fillText(a[3], q[0], q[1] + 1) }
+      else if (k === 'lab') { const q = P(a[1], a[2]), fs = Math.max(10, Math.round(u * .52)); ctx.font = `800 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const w = Math.max(fs * 1.5, ctx.measureText(a[3]).width + fs * .7), h = fs * 1.45; ctx.fillStyle = 'rgba(18,24,34,0.62)'; rr(ctx, q[0] - w / 2, q[1] - h / 2, w, h, h / 2.2); ctx.fill();
+        ctx.fillStyle = '#ffd98a'; ctx.fillText(a[3], q[0], q[1] + 1) }
       else items.push([P(a[1], a[2])[1], 0, a]);
     });
     // oklar (tüm akış soluk, şu anki adım parlak)
     const curEv = o.step != null && sc._stepEv ? sc._stepEv[o.step] : null;
-    if (o.arrows !== false) {
+    if (live2) { trails(ctx, sc, P, u, t) }
+    else if (o.arrows !== false) {
       let n = 0; const placed = [];
       if (sc.v === 2) {               // v2: yalnızca o an olan hareketler (temiz akış); küçük resimde ilk tur
-        const live = o.arrows === 'faint';
+        const live = o.arrows === 'faint', be = sc._ev.filter(e => e.k === 'pass' || e.k === 'shot'), tl = Math.min(sc.cyc || 1e9, be.length > 7 && !live ? be[6].t0 : 1e9);
         sc._ev.forEach(e => {
           if (e.o.show === false) return;
           let al;
           if (live) { if (t < e.t0 - 0.35 || t > e.t1 + 0.45) return; al = t < e.t0 ? 0.45 : t <= e.t1 ? 1 : Math.max(0, 1 - (t - e.t1) / 0.45) }
-          else { if (e.t0 >= (sc.cyc || 1e9)) return; al = 0.95 }
+          else { if (e.t0 >= tl) return; al = 0.95 }
           const hot = live && t >= e.t0 && t <= e.t1;
           if (e.k === 'pass' || e.k === 'shot') { n++; arrow(ctx, P, s, u, e.pa, e.pb, e.k, live ? null : n, null, false, placed, al, hot) }
           else if (e.frm && (e.frm[0] !== e.b[0] || e.frm[1] !== e.b[1])) arrow(ctx, P, s, u, e.frm, e.b, e.k, null, e.o.via, e.o.sprint, placed, al * 0.95, hot, e.pts);
@@ -208,13 +296,13 @@
       });
     }
     Object.keys(sc._P).forEach(pid => { const p = ppos(sc, pid, t), p2 = ppos(sc, pid, t + 0.12); const dx = p2[0] - p[0], dy = p2[1] - p[1];
-      if (Math.hypot(dx, dy) > 0.02) sc._hd[pid] = Math.atan2(dy, dx); items.push([P(p[0], p[1])[1], 1, pid, p]) });
-    (sc._bids.length ? sc._bids : ['b']).forEach(bid => { const b = bpos(sc, t, bid); if (b) items.push([P(b[0], b[1])[1] + 0.5, 2, b]) });
+      if (Math.hypot(dx, dy) > 0.02) sc._hd[pid] = Math.atan2(dy, dx); items.push([1e5 + P(p[0], p[1])[1], 1, pid, p]) });
+    (sc._bids.length ? sc._bids : ['b']).forEach(bid => { const b = bpos(sc, t, bid); if (b) items.push([2e5, 2, b]) });
     items.sort((a, c) => a[0] - c[0] || a[1] - c[1]);
     items.forEach(it => {
       if (it[1] === 0) eqDraw(ctx, P, u, it[2]);
-      else if (it[1] === 1) figure(ctx, P, u, sc._P[it[2]], it[3], sc._hd[it[2]] == null ? 0 : sc._hd[it[2]], rot);
-      else { const [x, y, z] = it[2], g0 = P(x, y), r = Math.max(3, u * .27), gy = g0[1] - z * s * 0.55;
+      else if (it[1] === 1) figure(ctx, P, u, sc._P[it[2]], it[3]);
+      else { const [x, y, z] = it[2], g0 = P(x, y), r = Math.max(3, u * .3), gy = g0[1] - z * s * 0.55;
         ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(g0[0] + r * .3, g0[1] + r * .35, r * (z > .1 ? .8 : 1), r * .6, 0, 0, 7); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.strokeStyle = '#141414'; ctx.lineWidth = Math.max(1, r * .14); ctx.beginPath(); ctx.arc(g0[0], gy, r, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#1e1e1e'; ctx.beginPath(); ctx.arc(g0[0], gy, r * .36, 0, 7); ctx.fill() }
@@ -229,8 +317,9 @@
       const a = P(0, 0), b2 = P(W, H);
       const xl = Math.min(a[0], b2[0]), xr = Math.max(a[0], b2[0]), yt = Math.min(a[1], b2[1]), yb = Math.max(a[1], b2[1]);
       const hh = Math.max(16, R * .042), top0 = (o.header !== false ? hd : 0) + hh / 2 + 2;
+      if (live2) { const tx = `${+W.toFixed(1)} x ${+H.toFixed(1)} m`; dim(tx, cw - ctx.measureText(tx).width / 2 - 12, (o.header !== false ? hd : 0) + hh / 2 + 6) } else {
       dim(`${+FW.toFixed(1)} m`, (xl + xr) / 2, Math.max(top0, yt - hh * 0.75));
-      ctx.save(); ctx.translate(Math.max(hh / 2 + 2, xl - hh * 0.75), (yt + yb) / 2); ctx.rotate(-Math.PI / 2); dim(`${+FH.toFixed(1)} m`, 0, 0); ctx.restore() }
+      ctx.save(); ctx.translate(Math.max(hh / 2 + 2, xl - hh * 0.75), (yt + yb) / 2); ctx.rotate(-Math.PI / 2); dim(`${+FH.toFixed(1)} m`, 0, 0); ctx.restore() } }
     // başlık
     if (hd) { ctx.fillStyle = '#121a24'; ctx.fillRect(0, 0, cw, hd); const fs = Math.round(hd * 0.42); ctx.font = `800 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       const cwid = ctx.measureText(sc.code).width + 16; ctx.fillStyle = '#f3a712'; rr(ctx, 10, hd * .17, cwid, hd * .66, 5); ctx.fill(); ctx.fillStyle = '#121a24'; ctx.fillText(sc.code, 18, hd / 2);
@@ -241,11 +330,11 @@
     if (ft) { ctx.fillStyle = '#121a24'; ctx.fillRect(0, ch - ft, cw, ft); const pad = Math.round(cw * 0.04); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       const S = sc.steps || [], i = o.step, fs = Math.round(Math.min(ft * 0.2, cw * 0.042));
       ctx.font = `700 ${Math.round(fs * .8)}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#f3a712';
-      ctx.fillText(S.length ? (i != null && i >= 0 ? `ADIM ${i + 1} / ${S.length}` : 'BAŞLANGIÇ DİZİLİŞİ') : 'AKIŞ', pad, ch - ft + pad * .6);
+      ctx.fillText(S.length ? (i != null && i >= 0 ? `HAMLE ${i + 1} / ${S.length}` : 'BAŞLANGIÇ DİZİLİŞİ') : 'AKIŞ', pad, ch - ft + pad * .6);
       ctx.font = `600 ${fs}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#fff';
-      const txt = S.length ? (i != null && i >= 0 ? S[i][1] : (sc.v === 2 ? 'Başlangıç: oyuncular yerinde, top ' + (sc._b0.length > 1 ? sc._b0.length + ' grupta' : 'ilk oyuncuda') + '.' : 'Oyuncular yerini alır · ' + (S[0] ? S[0][1] : ''))) : 'Oyuncular okların gösterdiği yönde hareket eder.';
-      wrap(ctx, txt.charAt(0).toUpperCase() + txt.slice(1), pad, ch - ft + pad * .6 + fs * 1.25, cw - 2 * pad, fs * 1.25, 2);
-      if (sc.eq) { ctx.font = `500 ${Math.round(fs * .72)}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#9fb0c2';
+      const txt = S.length ? (i != null && i >= 0 ? S[i][1] : (sc.v === 2 ? !sc._bids.length ? 'Başlangıç: oyuncular yerinde.' : 'Başlangıç: oyuncular yerinde, top ' + (sc._b0.length > 1 ? sc._b0.length + ' grupta' : 'ilk oyuncuda') + '.' : 'Oyuncular yerini alır · ' + (S[0] ? S[0][1] : ''))) : 'Oyuncular okların gösterdiği yönde hareket eder.';
+      wrap(ctx, txt.charAt(0).toUpperCase() + txt.slice(1), pad, ch - ft + pad * .6 + fs * 1.15, cw - 2 * pad, fs * 1.2, 2);
+      if (sc.eq && !(o.step >= 0)) { ctx.font = `500 ${Math.round(fs * .72)}px Inter,system-ui,sans-serif`; ctx.fillStyle = '#9fb0c2';
         const eqs = Object.entries(sc.eq).map(([k, v]) => k === 'top' ? 'top' : v + ' ' + k).join(' · '); ctx.fillText('Malzeme: ' + eqs, pad, ch - pad * .6 - fs * .8) } }
   }
 
@@ -265,7 +354,7 @@
       const c = CONE[a[3]] || CONE.o, r = u * .3;
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(gx + r * .15, gy + r * .18, r, r * .9, 0, 0, 7); ctx.fill();
       ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = Math.max(1, r * .18); ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#2f7a33'; ctx.beginPath(); ctx.arc(gx, gy, r * .32, 0, 7); ctx.fill();
+      ctx.fillStyle = '#5b7f35'; ctx.beginPath(); ctx.arc(gx, gy, r * .32, 0, 7); ctx.fill();
     } else if (k === 'pole') {    // çubuk: dik direk, uzun gölge
       const c = CONE[a[3]] || CONE.y, r = u * .16;
       ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = r * 1.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + u * .9, gy + u * .5); ctx.stroke(); ctx.lineCap = 'butt';
@@ -291,21 +380,26 @@
       ctx.fillStyle = '#c99a00'; [a2, b2].forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], u * .15, 0, 7); ctx.fill() });
     }
   }
-  // oyuncu (tepeden): gölge, omuz elipsi (yönüne dik), baş, etiket
-  function figure(ctx, P, u, Pl, p, hdg, rot) {
-    const c = TEAM[Pl.team] || TEAM.R, q = P(p[0], p[1]), gx = q[0], gy = q[1];
-    const sa = rot ? -hdg - Math.PI / 2 : -hdg;          // ekran açısı
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(gx + u * .14, gy + u * .18, u * .62, u * .42, sa + Math.PI / 2, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(gx, gy); ctx.rotate(sa);
-    ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = Math.max(1.2, u * .1);
-    ctx.beginPath(); ctx.ellipse(0, 0, u * .32, u * .58, 0, 0, 7); ctx.fill(); ctx.stroke();       // omuzlar
-    ctx.fillStyle = '#2b1d14'; ctx.beginPath(); ctx.arc(u * .06, 0, u * .27, 0, 7); ctx.fill();   // baş (saç)
-    ctx.fillStyle = '#d9a37a'; ctx.beginPath(); ctx.arc(u * .16, 0, u * .14, 0, 7); ctx.fill();   // yüz yönü
-    ctx.restore();
-    if (Pl.lab) { const fs = Math.round(u * .62); ctx.font = `800 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const w = Math.max(fs * 1.2, ctx.measureText(Pl.lab).width + fs * .5), h = fs * 1.15, ty = gy - u * 1.05;
-      ctx.fillStyle = '#fff'; rr(ctx, gx - w / 2, ty - h / 2, w, h, h / 2.4); ctx.fill(); ctx.strokeStyle = c[0]; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#121a24'; ctx.fillText(Pl.lab, gx, ty + 1) }
+  // v67: oyuncu = numaralı disk
+  function figure(ctx, P, u, Pl, p) {
+    const c = TEAM[Pl.team] || TEAM.R, q = P(p[0], p[1]), gx = q[0], gy = q[1], r = u * .62;
+    ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.beginPath(); ctx.arc(gx + r * .12, gy + r * .18, r * 1.04, 0, 7); ctx.fill();
+    ctx.fillStyle = c[0]; ctx.strokeStyle = Pl.team === 'W' ? '#5a5a5a' : '#fff'; ctx.lineWidth = Math.max(1.3, r * .14); ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c[2]; ctx.font = `800 ${Math.round(r * (Pl.num.length > 1 ? 1.0 : 1.2))}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Pl.num, gx, gy + r * .06);
+    if (Pl.lab) { const fs = Math.round(u * .55); ctx.font = `700 ${fs}px Inter,system-ui,sans-serif`; const w = ctx.measureText(Pl.lab).width + fs * .8, h = fs * 1.4, ty = gy - r - h * .7;
+      ctx.fillStyle = 'rgba(18,24,34,0.85)'; rr(ctx, gx - w / 2, ty - h / 2, w, h, h / 2.4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(Pl.lab, gx, ty + 1) }
+  }
+  // kuyruklu iz: oyuncunun ve topun nereden geldiği (ok yok, ekran sade)
+  function comet(ctx, P, pts, w, col, al) {
+    const q = pts.map(p => P(p[0], p[1])); let L = 0; for (let i = 1; i < q.length; i++) L += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); if (L < w * .5) return;
+    const A = [], B = [], n = q.length - 1;
+    for (let i = 0; i <= n; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, h = w * (i / n) / 2; A.push([q[i][0] - dy / d * h, q[i][1] + dx / d * h]); B.unshift([q[i][0] + dy / d * h, q[i][1] - dx / d * h]) }
+    ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); A.concat(B).forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function trails(ctx, sc, P, u, t) {
+    Object.keys(sc._P).forEach(id => { const N = 10, D = .75, pts = []; for (let i = 0; i <= N; i++) pts.push(ppos0(sc, id, Math.max(0, t - D * (1 - i / N)))); comet(ctx, P, pts, u * .75, TRAIL[sc._P[id].team] || '#fff', .8) });
+    (sc._bids.length ? sc._bids : ['b']).forEach(bid => { (ballSeq(sc, bid) || []).forEach(k => { if (!k.fly || t < k.t || t > k.t1 + .5) return;
+      const u2 = Math.min(1, (t - k.t) / Math.max(1e-6, k.t1 - k.t)), e = lerp(k.a, k.b, u2), f = t > k.t1 ? 1 - (t - k.t1) / .5 : 1; comet(ctx, P, [k.a, lerp(k.a, e, .5), e], u * .34, k.k === 'shot' ? '#ff6a5c' : '#fdfbe6', .95 * f) }) });
   }
 
   function arrow(ctx, P, s, u, a, b, kind, n, via, sprint, placed, alpha, hot, path) {
@@ -344,7 +438,7 @@
     el.appendChild(bar);
     const rng = bar.querySelector('input'); let t = -0.6, play = true, last = null, rep = 1, hold = 0, spd = SPEED;
     const land = sc.W >= sc.H;          // v53: yatay saha, tepeden bakış (döndürme yok)
-    const fit = () => { const w = el.clientWidth || 380, dpr = window.devicePixelRatio || 1; const hmax = opt.maxH || Math.max(420, (window.innerHeight || 800) * 0.82);
+    const fit = () => { const cs = getComputedStyle(el), w = (el.clientWidth || 380) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), dpr = window.devicePixelRatio || 1; const hmax = opt.maxH || Math.max(420, (window.innerHeight || 800) * 0.82);
       const k = land ? (sc.H / sc.W + 0.5) : 1.65;
       const h = Math.min(hmax, Math.round(w * k)); const w2 = Math.min(w, Math.round(h / k * 1.05));
       c.style.width = w2 + 'px'; c.style.height = h + 'px'; c.style.margin = '0 auto'; c.width = Math.round(w2 * dpr); c.height = Math.round(h * dpr) };
@@ -361,7 +455,7 @@
     const loop = ts => {
       if (!c.isConnected) return;
       if (last != null && play) { const dt = Math.min(0.1, (ts - last) / 1000);
-        if (t >= sc.T) { t = sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' } else t += dt * spd }
+        if (t >= sc.T) { t = sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' } else t += dt * spd * (/^Yer değişimi/.test(((sc.steps || [])[stepAt(sc, t)] || [])[1] || '') ? 1.9 : 1) }   // rotasyonda hızlan
       last = ts;
       const tt = Math.max(0, Math.min(t, sc.T));
       draw(ctx, sc, tt, { arrows: 'faint', portrait: !land, footer: true, fig: land ? 1.6 : 1, step: stepAt(sc, tt) });

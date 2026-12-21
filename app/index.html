@@ -192,7 +192,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=59"></script>
+<script src="../Saha_Gorseller/sahne.js?v=67"></script>
 </head>
 <body>
 <header>
@@ -316,7 +316,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '66';
+const APPV = '67';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -476,7 +476,7 @@ function detail(c){
        ...Object.entries(x.rh||{}).map(([k,v])=>['Rehab '+k, v])]
     : [['Maç haftası günü',(x.md||[]).join(' · ')],['Antrenman bloğu',x.bl],['Gün tipi',MDTL[(x.md||[])[0]]],['Diziliş',x.sy],['Oyun modeli',x.om],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld]];
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
-    ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div>':(im?thumb(m,x):'')}
+    ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div><div id="liveSt"></div>':(im?thumb(m,x):'')}
     ${m==='gym'&&x.rp?'<div class="en">Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.</div>':''}
     ${x.ht?`<div class="how"><b>Nasıl yapılır</b>${esc(x.ht)}</div>`:''}
     ${x.nt?`<div class="steps">${esc(x.nt)}</div>`:''}${m==='saha'&&x.ru?`<h4 style="margin:12px 0 4px">Uygulanışı</h4><div class="steps">${esc(x.ru)}</div>`:''}
@@ -486,7 +486,8 @@ function detail(c){
     <div class="acts">${an?`<a class="btn b3d" href="${an}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vd?`<a class="btn bvid" href="${vd}" target="_blank" rel="noopener">▶ Video</a>`:''}
     <button class="btn badd ${inDraft(c)?'in':''}" data-a="${c}">${inDraft(c)?'✓ Eklendi':'+ Programa ekle'}</button></div>`;
   $('#sheet').classList.add('on');
-  if (m==='saha' && x.sc) scLoad(x.c).then(sc=>{ const el=$('#live'); if(sc && el && window.SAHNE) SAHNE.player(el, sc, {maxH: Math.max(380, innerHeight*0.62)}) });
+  if (m==='saha' && x.sc) scLoad(x.c).then(sc=>{ const el=$('#live'); if(sc && el && window.SAHNE) { SAHNE.prep(sc); SAHNE.player(el, sc, {maxH: Math.max(380, innerHeight*0.62)});
+    const st=(sc.steps||[]).map(a=>a[1]), q=$('#liveSt'); if(q && st.length){ const li=a=>`<li style="margin:3px 0">${esc(a)}</li>`; q.innerHTML=`<h4 style="margin:12px 0 4px">Animasyonda adım adım</h4><div class="steps" style="white-space:normal"><ol style="margin:0;padding-left:22px">${st.slice(0,8).map(li).join('')}</ol>${st.length>8?`<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700">Devamı (${st.length-8} adım)</summary><ol start="9" style="margin:4px 0 0;padding-left:22px">${st.slice(8).map(li).join('')}</ol></details>`:''}</div>` } } });
 }
 
 /* ---------- program ekranı ---------- */
