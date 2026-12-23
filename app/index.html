@@ -218,6 +218,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 /* ---------- dil (TR / EN) ---------- */
 const LANG = (()=>{ try{ return localStorage.getItem('pf_lang')==='en' ? 'en' : 'tr' }catch(e){ return 'tr' } })();
 const I18N = {
+"Yaş grubu (hepsi)":"Age group (all)","Yeni eklenenler":"Recently added","Uygun yaş":"Suitable age",
 "Kütüphane":"Library","Program":"Program","Kayıtlı":"Saved","Testler":"Tests","Sporcular":"Athletes","Rehber":"Guides","Yükleniyor…":"Loading…",
 "+ Ekle":"+ Add","✓ Eklendi":"✓ Added","+ Programa ekle":"+ Add to program","+ Lisans ver":"+ Grant licence","+ Seçilenleri programa ekle":"+ Add selected to program","+ Yeni sporcu":"+ New athlete","+ Yeni test":"+ New test",
 "+1 ay":"+1 month","+1 yıl":"+1 year","+6 ay":"+6 months","+7 gün":"+7 days","1 ay":"1 month","1 yıl":"1 year","2 yıl":"2 years","3 ay":"3 months","6 ay":"6 months",
@@ -316,8 +317,8 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '67';
-const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
+const APPV = '68';
+const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:'',nw:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store = {
@@ -377,6 +378,7 @@ function toggle(c){
     if (S.mode==='gym' && ph && S.data.gym.phase_dose[ph+'|'+c]) dose = S.data.gym.phase_dose[ph+'|'+c];
     const [set, rep] = S.mode==='gym' ? splitSR(dose) : splitSR(dose);
     const ld = S.mode==='gym' && d.md && x.di && x.di[d.md] && !mdNo(x,d.md) ? x.di[d.md] : (x.i||'');
+    const YD = S.mode==='gym' ? yDose(x, S.f.gym.ya) : null; if (YD){ const q=splitSR(YD.sr); d.items.push({c, set:q[0], rep:q[1], load:YD.i, tempo:x.tp||'', rest:LANG==='en'?'60 s':'60 sn', note:''}) } else
     d.items.push({c, set, rep, load: ld, tempo: S.mode==='gym' ? (x.tp||'') : (x.ar||''), rest: x.rs||'', note:''});
     toast('Programa eklendi ✓');
   }
@@ -391,7 +393,17 @@ const splitTok = (v, re) => String(v||'').split(re).map(x=>x.trim()).filter(x=>x
 const GF = [  // [anahtar, etiket, alan, tür]  tür: eq = tam eşleşme, tok = parçalı
   ['k','Ana kategori','k','eq'], ['p','Hareket paterni','p','eq'], ['d','Dominantlık','d','eq'], ['f','Fokus','f','eq'],
   ['l','Uni / Bilateral','l','eq'], ['lv','Seviye','lv','eq'], ['h','Antrenman hedefi','h','eq'],
-  ['eq','Ekipman','eq','tok'], ['mus','Hedef kas','m','tok'], ['dn','Uygun dönem','dn','tok']];
+  ['nw','Yeni eklenenler','nw','eq'], ['eq','Ekipman','eq','tok'], ['mus','Hedef kas','m','tok'], ['dn','Uygun dönem','dn','tok']];
+const YAG = [
+  ['1','6-9 yaş (temel hareket)','Ages 6-9 (fundamentals)','Vücut ağırlığı, denge, sıçra ve don, hafif top. Kartlardaki doz bu yaşa göre gösterilir. Kızlarda evreler 1-2 yıl erken başlar.','Body weight, balance, jump and freeze, light ball. Doses on the cards are adapted to this age. Girls reach each stage 1-2 years earlier.','8'],
+  ['2','9-12 yaş (antrenman yapmayı öğrenme)','Ages 9-12 (learn to train)','Teknik öncelik: vücut ağırlığı, bant ve hafif serbest ağırlık. Kartlardaki doz bu yaşa göre gösterilir.','Technique first: body weight, bands and light free weights. Doses on the cards are adapted to this age.','10'],
+  ['3','12-15 yaş (büyüme atağı dönemi)','Ages 12-15 (growth spurt years)','Serbest ağırlık öğretilir, yük teknik bozulmadan artar. Hızlı büyürken sıçrama ve yükü azalt.','Free weights are taught, load rises only while technique holds. Reduce jumps and load during fast growth.','13'],
+  ['4','15-18 yaş (yarışmaya hazırlık)','Ages 15-18 (train to compete)','Kuvvet geçmişi olan oyuncu için. Yeni başlayan bir önceki yaş grubundan başlasın.','For players with a strength history. Beginners should start one age group lower.','16']];
+function yDose(x, ya){ ya=+ya; if(!ya || ya>=4) return null; const g=x.g, sn=/sn|dk|m\b/.test(x.sr||''), t=(/taraf|\/t/.test(x.sr||'')||x.l==='Unilateral')?(LANG==='en'?'/side':'/taraf'):'', en=LANG==='en', sc=en?' s':' sn';
+  if (g===110) return null; const pw=(g>=130&&g<=200);
+  if (sn && !pw) return {sr:(ya===1?'2 x 15-20':ya===2?'2 x 20-30':'2-3 x 20-30')+sc+t, i:en?'BW, easy':'VA, rahat'};
+  if (pw) return {sr:(ya===1?'2 x 5-6':ya===2?'2 x 4-6':'2-3 x 3-6')+t, i:ya===1?(g===190?(en?'0.5-1 kg ball':'0,5-1 kg top'):(en?'BW':'VA')):ya===2?(en?'BW / light':'VA / hafif'):(en?'Fast, light load':'Hızlı, hafif yük')};
+  return {sr:(ya===1?'1-2 x 6-10':ya===2?'2 x 8-12':'2-3 x 8-12')+t, i:ya===1?(en?'BW':'VA'):ya===2?(en?'Light, up to 60%':'Hafif, en fazla %60'):(en?'60-80%, clean technique':'%60-80, teknik düzgünse')} }
 const SF = [['s','Alt tür','s','eq'], ['ld','Yük profili','ld','eq'], ['n','Oyuncu sayısı','n','eq']];
 const TOKRE = {eq:/\s*(?:\+|\/|,|·|&)\s*/, m:/,\s*|\s*\(\+\s*|\)/, dn:/\s*·\s*/};
 function tokOf(x, field){ let t=splitTok(x[field], TOKRE[field]||/,/); if(field==='dn') t=t.map(v=>v.replace(/\s*\(.*\)$/,'')); return t }
@@ -411,20 +423,21 @@ function filtered(skip){
     (m!=='saha' || !f.rp || x.rp===f.rp) &&
     (m!=='saha' || !f.bl || x.bl===f.bl) &&
     (m!=='saha' || !f.sy || (x.sy && (x.sy.split(' / ').includes(f.sy) || x.sy==='Tüm sistemler'))) &&
+    (m!=='gym' || !f.ya || (x.ya||5)<=+f.ya) &&
     (!f.md || (x.md||[]).includes(f.md)) &&
     (!phInj || ((x.rh||{})[phInj]||'').split(' · ').includes(phTag)) &&
     extra.every(([k,,field,kind]) => kind==='tok' ? tokOf(x,field).includes(f[k]) : String(x[field])===f[k])
   );
 }
 function cardHTML(x){
-  const m=S.mode, im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x), on=inDraft(x.c);
+  const m=S.mode, im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x), on=inDraft(x.c), YD=m==='gym'?yDose(x,S.f.gym.ya):null;
   const chips = m==='gym'
-    ? [x.k, x.eq, x.sr, x.i].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('') + Object.entries(x.rh||{}).filter(()=>S.f.gym.ph).slice(0,0).join('')
+    ? [x.k, x.eq, YD?YD.sr:x.sr, YD?YD.i:x.i].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('') + Object.entries(x.rh||{}).filter(()=>S.f.gym.ph).slice(0,0).join('')
     : [(()=>{ const md0=(S.f.saha.md&&(x.md||[]).includes(S.f.saha.md))?S.f.saha.md:(x.md||[])[0]; return md0?md0+' · '+(MDT[md0]||''):'' })(), x.bl, x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
   const body = (im ? thumb(m,x) + (m==='gym' && x.rp ? '<span class="rep">temsili görsel</span>' : '') : `<div class="noimg">${esc(m==='gym' ? (x.nt || (x.ht ? 'NASIL YAPILIR:\n'+x.ht : 'Görsel yok · Nasıl yapılır için dokun')) : (x.nt || x.ru || 'SAHA · yalnızca video ▶'))}</div>`);
   const how = m==='gym' && x.ht && !vd ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
   return `<div class="card"><div class="im" data-d="${x.c}">${body}</div><div class="bd">
-   <div class="nm"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+   <div class="nm"><span class="code">${esc(x.c)}</span>${x.nw?`<span class="code" style="background:#D9822B">${LANG==='en'?'NEW':'YENİ'}</span>`:''}${esc(x.t)}</div>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
    <div class="chips">${chips}</div>${how}
    <div class="acts">${an?`<a class="btn b3d" href="${an}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vd?`<a class="btn bvid" href="${vd}" target="_blank" rel="noopener">▶ Video</a>`:''}
    <button class="btn badd ${on?'in':''}" data-a="${x.c}">${on?'✓ Eklendi':'+ Ekle'}</button></div></div></div>`;
@@ -439,6 +452,8 @@ function libHTML(){
     fl = `<input class="full" type="search" id="q" placeholder="Ara: squat, nordic, KD-23, hamstring…" value="${esc(f.q)}">
      <select data-f="grp">${opt(grps,f.grp,'Tüm gruplar')}</select>
      <select data-f="md">${opt(MDS,f.md,'Tüm MD günleri')}</select>
+     <select class="full" data-f="ya"><option value="">Yaş grubu (hepsi)</option>${YAG.map(y=>`<option value="${y[0]}" ${String(f.ya)===y[0]?'selected':''}>${y[LANG==='en'?2:1]}</option>`).join('')}</select>
+     <button class="full btn ${f.nw?'badd':'bclear'}" id="nwBtn" style="grid-column:1/-1;margin:0">${f.nw?'✓ ':''}🆕 ${LANG==='en'?'New power exercises with 3D':'Yeni eklenen 3D egzersizler'} (${d.items.filter(x=>x.nw).length})</button>
      <select class="full" data-f="ph">${opt(d.phases,f.ph,'Rehab / RTP fazı (hepsi)')}</select>`;
   } else {
     const cats=[...new Set(d.items.filter(x=>!x.hz && (!f.bl || x.bl===f.bl)).map(x=>x.k))];
@@ -453,7 +468,9 @@ function libHTML(){
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
   let L = filtered(); let LK = [];
   if (libLim()){ const ds=limSet(m); LK = L.filter(x=>!ds.has(x.c)); L = L.filter(x=>ds.has(x.c)) }
-  const info = (m==='gym' && f.ph) ? `<div class="phinfo"><b>${esc(f.ph)}</b><br>${esc(d.phase_info[f.ph]||'')}</div>` : '';
+  if (m==='gym' && f.ya) { const w=x=>(x.ya===+f.ya?0:2)+(x.nw?0:1); L = L.map((x,i)=>[w(x),i,x]).sort((p,q)=>p[0]-q[0]||p[1]-q[1]).map(z=>z[2]) }
+  const YI = (m==='gym' && f.ya) ? YAG.find(y=>y[0]===String(f.ya)) : null;
+  const info = YI ? `<div class="phinfo"><b>${YI[LANG==='en'?2:1]}</b><br>${YI[LANG==='en'?4:3]}<br><button class="btn bclear" style="margin-top:6px" data-yguide="${YI[5]}">📖 ${LANG==='en'?'Guide and sample programmes for this age':'Bu yaşın rehberi ve örnek programları'}</button></div>` : (m==='gym' && f.ph) ? `<div class="phinfo"><b>${esc(f.ph)}</b><br>${esc(d.phase_info[f.ph]||'')}</div>` : '';
   if (m==='saha' && f.md && OW_DAY[f.md] && !f.bl && !f.q && !f.cat && !f.rp){
     const day=OW_DAY[f.md], ds=libLim()?limSet(m):null;
     const sec = day.b.map(([bl,what,dk],i)=>{ const A=filtered().filter(x=>x.bl===bl), V=ds?A.filter(x=>ds.has(x.c)):A;
@@ -472,7 +489,7 @@ function detail(c){
   if (libLim() && !limSet(S.mode).has(c)) return demoLock('🔒 Bu çalışma lisanslı sürümde');
   const m=S.mode, x=S.data[m].by[c], im=imgOf(m,x), an=animOf(m,x), vd=vidOf(m,x);
   const rows = m==='gym'
-    ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
+    ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Uygun yaş',x.ya?(LANG==='en'?['','6+','9+','12+','15+','18+ (adult)'][x.ya]:['','6 yaş ve üstü','9 yaş ve üstü','12 yaş ve üstü','15 yaş ve üstü','18 yaş ve üstü'][x.ya]):''],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
        ...Object.entries(x.rh||{}).map(([k,v])=>['Rehab '+k, v])]
     : [['Maç haftası günü',(x.md||[]).join(' · ')],['Antrenman bloğu',x.bl],['Gün tipi',MDTL[(x.md||[])[0]]],['Diziliş',x.sy],['Oyun modeli',x.om],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld]];
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>
@@ -1270,6 +1287,19 @@ function gItem(it, si, ii){
   if (it.t==='session') return gSession(it, si, ii);
   return '';
 }
+function yasHTML(sh, si){
+  const en=LANG==='en'; S.gyc=S.gyc||'E'; S.gya=S.gya||8; const st=sh.sm[S.gyc][S.gya];
+  const bar=`<div class="gchips pos"><button class="gchip ${S.gyc==='E'?'on':''}" data-gyc="E">${en?'Boys':'Erkek'}</button><button class="gchip ${S.gyc==='K'?'on':''}" data-gyc="K">${en?'Girls':'Kız'}</button></div>
+   <div class="gchips pos">${Object.keys(sh.sm.E).map(a=>`<button class="gchip ${+a===+S.gya?'on':''}" data-gya="${a}">${a}${en?'':' yaş'}</button>`).join('')}</div>`;
+  const its=sh.items.map((it,ii)=>[it,ii]).filter(([it])=>it.st===st);
+  let f1=0; const h=its.map(([it,ii])=>{
+    if (it.t==='yst') return `<div class="gmodel"><b>${S.gya} ${en?'years':'yaş'} · ${esc(it.title)}</b><div>${esc(it.text)}</div><div style="margin-top:6px"><b>${en?'At this age':'Bu yaşta'}:</b> ${esc(sh.yr[S.gyc][S.gya])}</div></div>`;
+    if (it.t==='ywhy') return `<div class="gcard"><div class="gh">${en?'Why?':'Neden?'}</div>${it.rows.map(r=>`<div style="margin:8px 0"><b>${esc(r.q)}</b><div>${esc(r.a)}</div><div class="en">${en?'Source':'Kaynak'}: ${r.s.map(esc).join(' · ')}</div></div>`).join('')}</div>`;
+    if (it.t==='ysrc') return `<div class="gcard"><div class="gh">${en?'Sources for this section':'Bu bölümün kaynakları'}</div><ol class="gsteps">${it.rows.map(r=>`<li>${esc(r.t)} <a href="${esc(r.u)}" target="_blank" rel="noopener">${en?'Open':'Aç'} ›</a></li>`).join('')}</ol><div class="en">${en?'Content is summarised from these sources and adapted to football. Lines marked as practical suggestion are coaching advice, not a source finding. In case of pain or illness consult a health professional.':'İçerik bu kaynaklardan özetlenip futbola uyarlandı. “Uygulama önerisi” yazan satırlar kaynak bulgusu değil, antrenörlük önerisidir. Ağrı ya da hastalıkta sağlık uzmanına danışılır.'}</div></div>`;
+    if (it.t==='session' && !f1++) return `<div class="gh2">${en?'Sample programmes':'Örnek programlar'}</div>`+gItem(it,si,ii);
+    return gItem(it,si,ii) }).join('');
+  return bar+h+`<div class="acts" style="margin:10px 0"><button class="btn bclear" data-ylib="${st}">📚 ${en?'Show all exercises for this age':'Bu yaşa uygun tüm egzersizleri göster'}</button></div>`;
+}
 function guidesHTML(){
   const LC=S.lic||{};
   if (S.mode==='saha') return sahaGuidesHTML();
@@ -1285,6 +1315,8 @@ function guidesHTML(){
     posBar += `<div class="gchips pos">${['A','B','2M'].map(w=>`<button class="gchip ${w===S.gw?'on':''}" data-gw="${w}">${WL[w]}</button>`).join('')}</div>`;
     items = items.filter(([it])=>it.t==='note' || (it.t==='pos' && it.k===S.gp) || (it.t==='session' && it.pos===S.gp && (it.wk||'A')===S.gw));
   }
+  if (sh.k==='yas' && !isDemo()) return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${yasHTML(sh,si)}`;
+  if (sh.k==='yas') items = items.filter(([it])=>it.t==='tab'||it.t==='steps').slice(0,2);
   if (isDemo()){ const a=items.filter(([it])=>it.t!=='session').slice(0,2); return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${a.map(([it,ii])=>gItem(it,si,ii)).join('')}` + lockHTML('Hazır programlar lisanslı sürümde','Maç haftası rehberi, mevkiye özel programlar ve hazır seanslar lisansla açılır. Demoda yalnızca giriş bölümü görünür.') }
   return `${chips}<div class="ghead"><h2>${esc(sh.title)}</h2>${sh.sub?`<div class="gt">${esc(sh.sub)}</div>`:''}</div>${posBar}${items.map(([it,ii])=>gItem(it,si,ii)).join('')}`;
 }
@@ -1414,6 +1446,11 @@ document.addEventListener('click', async e=>{
   if (t.id==='lang') return setLang(LANG==='en'?'tr':'en');
   if (t.dataset.gs){ S.gk=t.dataset.gs; await render(); window.scrollTo(0,0); return }
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
+  if (t.dataset.gyc){ S.gyc=t.dataset.gyc; return render() }
+  if (t.dataset.gya){ S.gya=+t.dataset.gya; return render() }
+  if (t.dataset.ylib){ S.f.gym={q:'',grp:'',md:'',ph:'',ya:t.dataset.ylib,nw:''}; S.limit=40; S.view='lib'; await render(); window.scrollTo(0,0); return }
+  if (t.dataset.yguide){ S.view='rehber'; S.gk='yas'; S.gya=+t.dataset.yguide; await render(); window.scrollTo(0,0); return }
+  if (t.id==='nwBtn'){ const v=(S.data.gym.items.find(x=>x.nw)||{}).nw; S.f.gym.nw = S.f.gym.nw ? '' : v; S.limit=40; return render() }
   if (t.dataset.gw){ S.gw=t.dataset.gw; return render() }
   if (t.dataset.sgk){ S.sgk=t.dataset.sgk; return render() }
   if (t.dataset.sga){ S.sga=t.dataset.sga; return render() }
