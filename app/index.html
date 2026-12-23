@@ -218,7 +218,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 /* ---------- dil (TR / EN) ---------- */
 const LANG = (()=>{ try{ return localStorage.getItem('pf_lang')==='en' ? 'en' : 'tr' }catch(e){ return 'tr' } })();
 const I18N = {
-"Yaş grubu (hepsi)":"Age group (all)","Yeni eklenenler":"Recently added","Uygun yaş":"Suitable age",
+"Yaş grubu (hepsi)":"Age group (all)","Uygun yaş":"Suitable age",
 "Kütüphane":"Library","Program":"Program","Kayıtlı":"Saved","Testler":"Tests","Sporcular":"Athletes","Rehber":"Guides","Yükleniyor…":"Loading…",
 "+ Ekle":"+ Add","✓ Eklendi":"✓ Added","+ Programa ekle":"+ Add to program","+ Lisans ver":"+ Grant licence","+ Seçilenleri programa ekle":"+ Add selected to program","+ Yeni sporcu":"+ New athlete","+ Yeni test":"+ New test",
 "+1 ay":"+1 month","+1 yıl":"+1 year","+6 ay":"+6 months","+7 gün":"+7 days","1 ay":"1 month","1 yıl":"1 year","2 yıl":"2 years","3 ay":"3 months","6 ay":"6 months",
@@ -317,8 +317,8 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '68';
-const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:'',nw:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
+const APPV = '69';
+const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store = {
@@ -393,7 +393,7 @@ const splitTok = (v, re) => String(v||'').split(re).map(x=>x.trim()).filter(x=>x
 const GF = [  // [anahtar, etiket, alan, tür]  tür: eq = tam eşleşme, tok = parçalı
   ['k','Ana kategori','k','eq'], ['p','Hareket paterni','p','eq'], ['d','Dominantlık','d','eq'], ['f','Fokus','f','eq'],
   ['l','Uni / Bilateral','l','eq'], ['lv','Seviye','lv','eq'], ['h','Antrenman hedefi','h','eq'],
-  ['nw','Yeni eklenenler','nw','eq'], ['eq','Ekipman','eq','tok'], ['mus','Hedef kas','m','tok'], ['dn','Uygun dönem','dn','tok']];
+  ['eq','Ekipman','eq','tok'], ['mus','Hedef kas','m','tok'], ['dn','Uygun dönem','dn','tok']];
 const YAG = [
   ['1','6-9 yaş (temel hareket)','Ages 6-9 (fundamentals)','Vücut ağırlığı, denge, sıçra ve don, hafif top. Kartlardaki doz bu yaşa göre gösterilir. Kızlarda evreler 1-2 yıl erken başlar.','Body weight, balance, jump and freeze, light ball. Doses on the cards are adapted to this age. Girls reach each stage 1-2 years earlier.','8'],
   ['2','9-12 yaş (antrenman yapmayı öğrenme)','Ages 9-12 (learn to train)','Teknik öncelik: vücut ağırlığı, bant ve hafif serbest ağırlık. Kartlardaki doz bu yaşa göre gösterilir.','Technique first: body weight, bands and light free weights. Doses on the cards are adapted to this age.','10'],
@@ -435,9 +435,9 @@ function cardHTML(x){
     ? [x.k, x.eq, YD?YD.sr:x.sr, YD?YD.i:x.i].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('') + Object.entries(x.rh||{}).filter(()=>S.f.gym.ph).slice(0,0).join('')
     : [(()=>{ const md0=(S.f.saha.md&&(x.md||[]).includes(S.f.saha.md))?S.f.saha.md:(x.md||[])[0]; return md0?md0+' · '+(MDT[md0]||''):'' })(), x.bl, x.s, x.n?x.n+' oyuncu':'', x.ar, x.d].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
   const body = (im ? thumb(m,x) + (m==='gym' && x.rp ? '<span class="rep">temsili görsel</span>' : '') : `<div class="noimg">${esc(m==='gym' ? (x.nt || (x.ht ? 'NASIL YAPILIR:\n'+x.ht : 'Görsel yok · Nasıl yapılır için dokun')) : (x.nt || x.ru || 'SAHA · yalnızca video ▶'))}</div>`);
-  const how = m==='gym' && x.ht && !vd ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
+  const how = m==='gym' && x.ht && (!vd || an) ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
   return `<div class="card"><div class="im" data-d="${x.c}">${body}</div><div class="bd">
-   <div class="nm"><span class="code">${esc(x.c)}</span>${x.nw?`<span class="code" style="background:#D9822B">${LANG==='en'?'NEW':'YENİ'}</span>`:''}${esc(x.t)}</div>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+   <div class="nm"><span class="code">${esc(x.c)}</span>${esc(x.t)}</div>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
    <div class="chips">${chips}</div>${how}
    <div class="acts">${an?`<a class="btn b3d" href="${an}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vd?`<a class="btn bvid" href="${vd}" target="_blank" rel="noopener">▶ Video</a>`:''}
    <button class="btn badd ${on?'in':''}" data-a="${x.c}">${on?'✓ Eklendi':'+ Ekle'}</button></div></div></div>`;
@@ -453,7 +453,6 @@ function libHTML(){
      <select data-f="grp">${opt(grps,f.grp,'Tüm gruplar')}</select>
      <select data-f="md">${opt(MDS,f.md,'Tüm MD günleri')}</select>
      <select class="full" data-f="ya"><option value="">Yaş grubu (hepsi)</option>${YAG.map(y=>`<option value="${y[0]}" ${String(f.ya)===y[0]?'selected':''}>${y[LANG==='en'?2:1]}</option>`).join('')}</select>
-     <button class="full btn ${f.nw?'badd':'bclear'}" id="nwBtn" style="grid-column:1/-1;margin:0">${f.nw?'✓ ':''}🆕 ${LANG==='en'?'New power exercises with 3D':'Yeni eklenen 3D egzersizler'} (${d.items.filter(x=>x.nw).length})</button>
      <select class="full" data-f="ph">${opt(d.phases,f.ph,'Rehab / RTP fazı (hepsi)')}</select>`;
   } else {
     const cats=[...new Set(d.items.filter(x=>!x.hz && (!f.bl || x.bl===f.bl)).map(x=>x.k))];
@@ -468,7 +467,7 @@ function libHTML(){
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
   let L = filtered(); let LK = [];
   if (libLim()){ const ds=limSet(m); LK = L.filter(x=>!ds.has(x.c)); L = L.filter(x=>ds.has(x.c)) }
-  if (m==='gym' && f.ya) { const w=x=>(x.ya===+f.ya?0:2)+(x.nw?0:1); L = L.map((x,i)=>[w(x),i,x]).sort((p,q)=>p[0]-q[0]||p[1]-q[1]).map(z=>z[2]) }
+  if (m==='gym' && f.ya) { const w=x=>x.ya===+f.ya?0:1; L = L.map((x,i)=>[w(x),i,x]).sort((p,q)=>p[0]-q[0]||p[1]-q[1]).map(z=>z[2]) }
   const YI = (m==='gym' && f.ya) ? YAG.find(y=>y[0]===String(f.ya)) : null;
   const info = YI ? `<div class="phinfo"><b>${YI[LANG==='en'?2:1]}</b><br>${YI[LANG==='en'?4:3]}<br><button class="btn bclear" style="margin-top:6px" data-yguide="${YI[5]}">📖 ${LANG==='en'?'Guide and sample programmes for this age':'Bu yaşın rehberi ve örnek programları'}</button></div>` : (m==='gym' && f.ph) ? `<div class="phinfo"><b>${esc(f.ph)}</b><br>${esc(d.phase_info[f.ph]||'')}</div>` : '';
   if (m==='saha' && f.md && OW_DAY[f.md] && !f.bl && !f.q && !f.cat && !f.rp){
@@ -1405,11 +1404,29 @@ async function render(){
   $('#main').innerHTML = body + `<datalist id="athl">${aths().map(a=>`<option value="${esc(a.ad)}">`).join('')}</datalist><footer class="sig">Dr. İsmail Çiçek · UEFA Fitness Coach · Instagram: @powerforce_athletic<br>sürüm ${APPV}</footer>`;
   badge();
   const ab=$('#admin'); if(ab) ab.hidden = !(S.lic && S.lic.yonetici);
+  if (S.user && !newsShown) setTimeout(showNews, 500);
 }
 async function loadTests(){
   if (S.data.tests) return; const r=await fetch('data/tests.json'); const d=await r.json();
   if (LANG==='en'){ try{ const E=await (await fetch('data/tests_en.json')).json(); d.tests.forEach(t=>{ if(E.t[t.c]) t.t=E.t[t.c] }); Object.assign(I18N, E.k, E.p) }catch(e){} }
   d.by=Object.fromEntries(d.tests.map(t=>[t.c,t])); S.data.tests=d;
+}
+/* v69: güncelleme duyurusu – uygulamaya her girişte bir kez açılır */
+const NEWS = {
+  gym:{tr:['Kütüphaneye <b>188 yeni egzersiz</b> eklendi: 176 güç (power) çalışması ve küçük yaşlar için 12 çalışma. Hepsi kendi kategorisinin içinde.','Neler var: yukarı, ileri, yana ve çok yönlü sıçramalar. Bant, landmine, kettlebell, su çuvalı, sağlık topu ve konik makara çalışmaları. Futbola özgü güç çalışmaları.','<b>222 egzersize video</b> eklendi. Yeni egzersizlerin hepsinde 3D hareket de var.','Yeni egzersizlerin anlatımı sadeleşti: nasıl başlanır, nasıl yapılır, neye dikkat edilir, ne işe yarar.','Kütüphaneye yaş grubu filtresi, Rehber bölümüne <b>yaşa göre gym</b> programları eklendi.'],
+       en:['<b>188 new exercises</b> in the library: 176 power exercises and 12 for young ages. All sit inside their own category.','What is new: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 222 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
+  saha:{tr:['Bütün saha çalışmalarının <b>hareketli çizimleri yenilendi</b>: oyuncu, top ve koşu yolları daha anlaşılır.','Çizimlerle birlikte <b>adım adım anlatım</b> eklendi.'],
+       en:['The <b>animated drawings of all field drills were renewed</b>: players, ball and runs are easier to follow.','A <b>step-by-step explanation</b> was added to the drawings.']}};
+let newsShown=false;
+function showNews(){
+  if (newsShown || !S.user || noLic() || RECOV || $('#sheet').classList.contains('on')) return;
+  newsShown=true; if (store.get('pf_news_off','')===APPV) return;
+  const en=LANG==='en', M=modesAllowed().filter(k=>NEWS[k]);
+  $('#sheetIn').innerHTML=`<button class="x" id="cls">✕</button><h3 style="margin:4px 0 6px">🔔 ${en?'The app has been updated':'Uygulama güncellendi'}</h3><div class="en">${en?'December 2026 · version':'Aralık 2026 · sürüm'} ${APPV}</div>${M.map(k=>(M.length>1?`<div class="sec">${k==='gym'?'GYM DİZAYN':'SAHA DİZAYN'}</div>`:'')+`<ul style="margin:8px 0;padding-left:20px;line-height:1.5">${NEWS[k][en?'en':'tr'].map(t=>`<li style="margin:6px 0">${t}</li>`).join('')}</ul>`).join('')}
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:13px"><input type="checkbox" id="newsOff" style="width:18px;height:18px;flex:none">${en?'Do not show this update again':'Bu güncellemeyi bir daha gösterme'}</label>
+    <button class="btn badd" id="newsOk" style="width:100%;padding:12px">${en?'OK':'Tamam'}</button>`;
+  $('#newsOff').onchange=e=>store.set('pf_news_off', e.target.checked?APPV:''); $('#newsOk').onclick=()=>$('#sheet').classList.remove('on');
+  $('#sheet').classList.add('on');
 }
 let qT;
 document.addEventListener('input', e=>{
@@ -1448,9 +1465,8 @@ document.addEventListener('click', async e=>{
   if (t.dataset.gp){ S.gp=t.dataset.gp; return render() }
   if (t.dataset.gyc){ S.gyc=t.dataset.gyc; return render() }
   if (t.dataset.gya){ S.gya=+t.dataset.gya; return render() }
-  if (t.dataset.ylib){ S.f.gym={q:'',grp:'',md:'',ph:'',ya:t.dataset.ylib,nw:''}; S.limit=40; S.view='lib'; await render(); window.scrollTo(0,0); return }
+  if (t.dataset.ylib){ S.f.gym={q:'',grp:'',md:'',ph:'',ya:t.dataset.ylib}; S.limit=40; S.view='lib'; await render(); window.scrollTo(0,0); return }
   if (t.dataset.yguide){ S.view='rehber'; S.gk='yas'; S.gya=+t.dataset.yguide; await render(); window.scrollTo(0,0); return }
-  if (t.id==='nwBtn'){ const v=(S.data.gym.items.find(x=>x.nw)||{}).nw; S.f.gym.nw = S.f.gym.nw ? '' : v; S.limit=40; return render() }
   if (t.dataset.gw){ S.gw=t.dataset.gw; return render() }
   if (t.dataset.sgk){ S.sgk=t.dataset.sgk; return render() }
   if (t.dataset.sga){ S.sga=t.dataset.sga; return render() }
