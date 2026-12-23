@@ -317,7 +317,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '69';
+const APPV = '70';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1413,8 +1413,8 @@ async function loadTests(){
 }
 /* v69: güncelleme duyurusu – uygulamaya her girişte bir kez açılır */
 const NEWS = {
-  gym:{tr:['Kütüphaneye <b>188 yeni egzersiz</b> eklendi: 176 güç (power) çalışması ve küçük yaşlar için 12 çalışma. Hepsi kendi kategorisinin içinde.','Neler var: yukarı, ileri, yana ve çok yönlü sıçramalar. Bant, landmine, kettlebell, su çuvalı, sağlık topu ve konik makara çalışmaları. Futbola özgü güç çalışmaları.','<b>222 egzersize video</b> eklendi. Yeni egzersizlerin hepsinde 3D hareket de var.','Yeni egzersizlerin anlatımı sadeleşti: nasıl başlanır, nasıl yapılır, neye dikkat edilir, ne işe yarar.','Kütüphaneye yaş grubu filtresi, Rehber bölümüne <b>yaşa göre gym</b> programları eklendi.'],
-       en:['<b>188 new exercises</b> in the library: 176 power exercises and 12 for young ages. All sit inside their own category.','What is new: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 222 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
+  gym:{tr:['Kütüphaneye <b>240 yeni egzersiz</b> eklendi: 176 güç (power) çalışması ve <b>küçük yaşlar için 64 çalışma</b>. Hepsi kendi kategorisinin içinde.','Küçük yaşlar için: hayvan yürüyüşleri, sıçra ve don, denge, koş-dur oyunları, top atma-yakalama ve vücut ağırlığı çalışmaları. Yaş grubundan 6-9 yaşı seçince hepsi çıkar.','Güç çalışmaları: yukarı, ileri, yana ve çok yönlü sıçramalar. Bant, landmine, kettlebell, su çuvalı, sağlık topu ve konik makara çalışmaları. Futbola özgü güç çalışmaları.','<b>261 egzersize video</b> eklendi. Yeni egzersizlerin hepsinde 3D hareket de var.','Yeni egzersizlerin anlatımı sadeleşti: nasıl başlanır, nasıl yapılır, neye dikkat edilir, ne işe yarar.','Kütüphaneye yaş grubu filtresi, Rehber bölümüne <b>yaşa göre gym</b> programları eklendi.'],
+       en:['<b>240 new exercises</b> in the library: 176 power exercises and <b>64 for young ages</b>. All sit inside their own category.','For young ages: animal walks, jump and freeze, balance, run-and-stop games, throwing and catching, body-weight strength. Choose ages 6-9 in the age filter to see them all.','Power: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 261 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
   saha:{tr:['Bütün saha çalışmalarının <b>hareketli çizimleri yenilendi</b>: oyuncu, top ve koşu yolları daha anlaşılır.','Çizimlerle birlikte <b>adım adım anlatım</b> eklendi.'],
        en:['The <b>animated drawings of all field drills were renewed</b>: players, ball and runs are easier to follow.','A <b>step-by-step explanation</b> was added to the drawings.']}};
 let newsShown=false;
