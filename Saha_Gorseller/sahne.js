@@ -281,7 +281,7 @@
       if (sc.v === 2) {               // v2: yalnızca o an olan hareketler (temiz akış); küçük resimde ilk tur
         const live = o.arrows === 'faint', be = sc._ev.filter(e => e.k === 'pass' || e.k === 'shot'), tl = Math.min(sc.cyc || 1e9, be.length > 7 && !live ? be[6].t0 : 1e9);
         sc._ev.forEach(e => {
-          if (e.o.show === false) return;
+          if (e.o.show === false && !(e.o.rot && live)) return;
           let al;
           if (live) { if (t < e.t0 - 0.35 || t > e.t1 + 0.45) return; al = t < e.t0 ? 0.45 : t <= e.t1 ? 1 : Math.max(0, 1 - (t - e.t1) / 0.45) }
           else { if (e.t0 >= tl) return; al = 0.95 }
