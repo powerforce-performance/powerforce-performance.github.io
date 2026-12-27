@@ -192,7 +192,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=76"></script>
+<script src="../Saha_Gorseller/sahne.js?v=77"></script>
 </head>
 <body>
 <header>
@@ -317,7 +317,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '76';
+const APPV = '77';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -729,7 +729,7 @@ function isDemo(){ return false }   // v42: demo kaldırıldı → kayıtla 3 g�
 const TRIAL_DAYS = 3;
 function noLic(){ const L=S.lic||{}; return !!(sb && S.user && S.user.id!=='local' && !L.yonetici && !licOK()) }
 const TRIAL_MAX = 3;
-const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["IS-97","IS-98","IS-106","ISY-10","ISY-09","ISY-03","ISY-07","ISY-08","ISY-04","KOR-01","KOR-04","KOR-02","TEK-01","TEK-02","TEK-03","BIT-03","BIT-08","BIT-05","CEV-01","CEV-02","CEV-03","RKS-01","RKS-02","RKS-03","FRN-01","FRN-02","FRN-03","SRT-15","SRT-01","SRT-02","TSD-03","TSD-06","TSD-08","HII-01","HII-02","HII-03","AER-01","AER-02","AER-03","ENT-10","RDO-01","RDO-02","RDO-03","OTS-01","OTS-02","OTS-03","OKA-01","OKA-02","OKA-03","OGE-01","OGE-02","OGE-03","OOA-01","OOA-02","OOA-03","OBA-01","OBA-02","OBA-03","TAK-15","TAK-16","TAK-18","MVK-02","MVK-05","MVK-07","SRT-10","TLF-01","TLF-02","REC-04","KOR-05","REC-03"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
+const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["KOR-01","KOR-04","ISK-01","ISY-10","ISY-09","ISY-03","ISY-07","ISY-08","ISY-04","TEK-01","TEK-02","TEK-03","BIT-03","BIT-08","BIT-05","CEV-01","CEV-02","CEV-03","RKS-01","RKS-02","RKS-03","FRN-01","FRN-02","FRN-03","SRT-15","SRT-01","SRT-02","TSD-03","TSD-06","TSD-08","HII-01","HII-02","HII-03","AER-01","AER-02","AER-03","ENT-10","RDO-01","RDO-02","RDO-03","OTS-01","OTS-02","OTS-03","OKA-01","OKA-02","OKA-03","OGE-01","OGE-02","OGE-03","OOA-01","OOA-02","OOA-03","OBA-01","OBA-02","OBA-03","TAK-15","TAK-16","TAK-18","MVK-02","MVK-05","MVK-07","SRT-10","TLF-01","TLF-02","REC-04","KOR-05","REC-03"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
 function libLim(){ return isDemo() || onTrial() }
 function limSet(m){ return onTrial() ? new Set(TRIAL_TOP[m]||[]) : demoSet(m) }
 function onTrial(){ const L=S.lic||{}; return !!(L.deneme && !L.yonetici) }
@@ -1415,11 +1415,11 @@ async function loadTests(){
 const NEWS = {
   gym:{tr:['Kütüphaneye <b>240 yeni egzersiz</b> eklendi: 176 güç (power) çalışması ve <b>küçük yaşlar için 64 çalışma</b>. Hepsi kendi kategorisinin içinde.','Küçük yaşlar için: hayvan yürüyüşleri, sıçra ve don, denge, koş-dur oyunları, top atma-yakalama ve vücut ağırlığı çalışmaları. Yaş grubundan 6-9 yaşı seçince hepsi çıkar.','Güç çalışmaları: yukarı, ileri, yana ve çok yönlü sıçramalar. Bant, landmine, kettlebell, su çuvalı, sağlık topu ve konik makara çalışmaları. Futbola özgü güç çalışmaları.','<b>261 egzersize video</b> eklendi. Yeni egzersizlerin hepsinde 3D hareket de var.','Yeni egzersizlerin anlatımı sadeleşti: nasıl başlanır, nasıl yapılır, neye dikkat edilir, ne işe yarar.','Kütüphaneye yaş grubu filtresi, Rehber bölümüne <b>yaşa göre gym</b> programları eklendi.'],
        en:['<b>240 new exercises</b> in the library: 176 power exercises and <b>64 for young ages</b>. All sit inside their own category.','For young ages: animal walks, jump and freeze, balance, run-and-stop games, throwing and catching, body-weight strength. Choose ages 6-9 in the age filter to see them all.','Power: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 261 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
-  saha:{tr:['<b>Mevkiye özel 15 yeni çalışma</b> eklendi: stoper, bek, 6, 8 ve 10 numara, kanat, forvet, kaleci.','<b>Kondisyona 32 yeni çalışma</b> eklendi: sürat, tekrarlı sprint, HIIT, tempo, tepki ve frenleme.','<b>11 yeni ısınma, 6 uzun pas ve 3 duran top</b> çalışması eklendi.'],
-       en:['<b>15 new position-specific drills</b>: centre-back, full-back, numbers 6, 8 and 10, winger, striker, goalkeeper.','<b>32 new conditioning drills</b>: speed, repeated sprint, HIIT, tempo, reaction and deceleration.','<b>11 new warm-ups, 6 long-passing and 3 set-piece drills</b> were added.']}};
-const VERS = {gym:'70', saha:'76'};   // her ürünün kendi sürümü: yalnız o üründe değişiklik olunca artar
+  saha:{tr:['<b>22 yeni ısınma</b> eklendi: merdiven, halka, mini engel, slalom ve pas bir arada. Hepsi maç gününe göre ayrıldı.'],
+       en:['<b>22 new warm-ups</b>: ladder, hoops, mini hurdles, slalom and passing together, sorted by match day.']}};
+const VERS = {gym:'70', saha:'77'};   // her ürünün kendi sürümü: yalnız o üründe değişiklik olunca artar
 /* duyuru yalnız yeni içerik eklenince değişir */
-const NEWSV = APPMODE==='gym' ? '70' : '72';
+const NEWSV = APPMODE==='gym' ? '70' : '77';
 let newsShown=false;
 function showNews(){
   if (newsShown || !S.user || noLic() || RECOV || $('#sheet').classList.contains('on')) return;
