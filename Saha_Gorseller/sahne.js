@@ -1,4 +1,4 @@
-/* Saha çalışması sahne çizici v13 – tepeden (kuşbakışı), dikey oynatıcı · SAHA DİZAYN · Dr. İsmail Çiçek · @powerforce_athletic
+/* Saha çalışması sahne çizici v14 – tepeden (kuşbakışı), dikey oynatıcı · SAHA DİZAYN · Dr. İsmail Çiçek · @powerforce_athletic
    Sahne: {W,H,p,z,st,n,pl,ev,b0,T,nm,code,steps,eq}
    draw(ctx, sc, t, {arrows, header, portrait, step, rep}) · thumb(sc,w,h) · player(el, sc) */
 (function (G) {
@@ -176,7 +176,7 @@
   // v67: adım yazısı doğrudan animasyondan üretilir – ekranda ne oluyorsa o yazar (numaralar oyuncuların üstündeki numaralar)
   const EK = n => { const m = String(n).match(/(\d)(0*)$/); if (!m) return "'ya"; const d = +m[1]; if (m[2] && d) return ({ 1: "'a", 2: "'ye", 3: "'a", 4: "'a", 5: "'ye" })[d] || "'a"; return ({ 0: "'a", 1: "'e", 2: "'ye", 3: "'e", 4: "'e", 5: "'e", 6: "'ya", 7: "'ye", 8: "'e", 9: "'a" })[d] };
   function narrate(sc) {
-    const E = sc._bev; if (E.length < 2) return null;
+    const E = sc._bev; if (E.length < 2 || sc.own) return null;
     const P = sc._P, TN = { R: 'Kırmızı', B: 'Mavi', Y: 'Sarı', W: 'Beyaz', P: 'Mor', N: 'Yeşil' }, side = {};
     const T1 = sc._bids.map(b => { const L = E.filter(e => e.bid === b); return L.length ? { b, a: L[0].t0, z: L[L.length - 1].t1, L } : null }).filter(Boolean).sort((x, y) => x.a - y.a);
     const use = []; let end = -1, par = 0; T1.forEach(x => { if (x.a >= end - .4) { use.push(...x.L); end = x.z } else par++ }); if (use.length < 2) return null;

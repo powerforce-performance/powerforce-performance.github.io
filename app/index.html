@@ -192,7 +192,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=67"></script>
+<script src="../Saha_Gorseller/sahne.js?v=71"></script>
 </head>
 <body>
 <header>
@@ -317,7 +317,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '70';
+const APPV = '71';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -420,7 +420,7 @@ function filtered(skip){
     (!q.length || q.every(t=>x._s.includes(t))) &&
     (m!=='gym' || !f.grp || String(x.g)===f.grp || (S.data.gym.groups[x.g]===f.grp)) &&
     (m!=='saha' || !f.cat || x.k===f.cat) &&
-    (m!=='saha' || !f.rp || x.rp===f.rp) &&
+    (m!=='saha' || !f.rp || (x.rp||'').split(' | ').includes(f.rp)) &&
     (m!=='saha' || !f.bl || x.bl===f.bl) &&
     (m!=='saha' || !f.sy || (x.sy && (x.sy.split(' / ').includes(f.sy) || x.sy==='Tüm sistemler'))) &&
     (m!=='gym' || !f.ya || (x.ya||5)<=+f.ya) &&
@@ -461,7 +461,7 @@ function libHTML(){
      <input class="full" type="search" id="q" placeholder="Ara: SSG, rondo, sprint, ACL…" value="${esc(f.q)}">
      <select class="full" data-f="cat">${opt(cats,f.cat,'Çalışma türü (hepsi)')}</select>
      ${(f.bl==='Oyun'||f.sy)?`<select class="full" data-f="sy">${opt(['4-3-3','4-4-2','4-2-3-1','3-5-2','3-4-3','4-1-4-1'],f.sy,'Oyun sistemi / diziliş (hepsi) · büyük alan oyunları')}</select>`:''}
-     ${(f.bl==='Sahaya dönüş'||f.rp)?`<select class="full" data-f="rp">${opt([...new Set(d.items.map(x=>x.rp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`:''}`;
+     ${(f.bl==='Sahaya dönüş'||f.rp)?`<select class="full" data-f="rp">${opt([...new Set(d.items.filter(x=>!x.hz).flatMap(x=>(x.rp||'').split(' | ')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),f.rp,'Sahaya dönüş: sakatlık / faz seç')}</select>`:''}`;
   }
   const more = S.more ? `<div class="filters more2">${defs.map(([k,l,field,kind])=>`<div><label class="l">${l}</label><select data-f="${k}">${opt(facet(m,field,kind,k),f[k],'Hepsi')}</select></div>`).join('')}</div>` : '';
   const anyF = Object.entries(f).some(([k,v])=>v && k!=='q') || f.q;
@@ -730,7 +730,7 @@ function isDemo(){ return false }   // v42: demo kaldırıldı → kayıtla 3 g�
 const TRIAL_DAYS = 3;
 function noLic(){ const L=S.lic||{}; return !!(sb && S.user && S.user.id!=='local' && !L.yonetici && !licOK()) }
 const TRIAL_MAX = 3;
-const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["IS-134","IS-141","IS-148","KO-10","KO-01","KO-02","SP-39","SP-40","SP-38","CV-04","CV-13","CV-01","PD-31","PD-09","PD-22","RON-03","RON-04","RON-05","POS-37","POS-07","POS-36","SSG-50","SSG-36","SSG-38","MSG-54","MSG-55","MSG-46","LSG-23","LSG-27","LSG-26","GEC-01","GEC-02","GEC-03","FIN-11","FIN-21","FIN-26","TAK-05","TAK-20","TAK-01","ENT-01","ENT-02","ENT-03","HIT-02","HIT-01","HIT-03","SDY-01","SDY-02","SDY-11","DAY-03","DAY-04","DAY-01","MB-01","MB-02","MB-03","TOP-08","TOP-09","TOP-02","REC-04","REC-01","REC-02"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
+const TRIAL_TOP = {"gym":["KD-23","KD-06","KF-02","UYI-03","UYI-08","UYC-05","KMB-216","KMB-217","KMB-04","ALF-01","AR-02","AE-01","DP-02","DP-04","YP-01","HZ-02","HZ-03","HZ-07","STB-18","STB-01","STB-02","DEC-01","DEC-02","DEC-03","RHB-01","RHB-02","RHB-03","TST-01","TST-02","TST-03"],"saha":["IS-87","IS-91","IS-92","ISX-01","ISX-02","ISX-04","ISX-06","ISX-07","ISX-09","KOR-01","KOR-02","KOR-03","TEK-01","TEK-02","TEK-03","BIT-01","BIT-02","BIT-03","CEV-01","CEV-02","CEV-03","SCR-32","SCR-37","SCR-53","SCR-44","SCR-47","SCR-50","SRT-01","SRT-02","SRT-03","TSD-01","TSD-02","TSD-03","HIT-01","HIT-02","HIT-03","DAY-01","DAY-02","DAY-03","ENT-10","ENT-13","RDO-01","RDO-02","RDO-03","OTS-01","OTS-02","OTS-03","OKA-01","OKA-02","OKA-03","OGE-01","OGE-02","OGE-03","OOA-01","OOA-02","OOA-03","OBA-01","OBA-02","OBA-03","TAK-15","TAK-16","TAK-18","MB-01","MB-02","MB-03","SRT-10","TLF-01","TLF-02","KOR-05","REC-03","REC-04"]};   // denemede açık: her gruptan en çok kullanılan 3 egzersiz
 function libLim(){ return isDemo() || onTrial() }
 function limSet(m){ return onTrial() ? new Set(TRIAL_TOP[m]||[]) : demoSet(m) }
 function onTrial(){ const L=S.lic||{}; return !!(L.deneme && !L.yonetici) }
@@ -1415,17 +1415,18 @@ async function loadTests(){
 const NEWS = {
   gym:{tr:['Kütüphaneye <b>240 yeni egzersiz</b> eklendi: 176 güç (power) çalışması ve <b>küçük yaşlar için 64 çalışma</b>. Hepsi kendi kategorisinin içinde.','Küçük yaşlar için: hayvan yürüyüşleri, sıçra ve don, denge, koş-dur oyunları, top atma-yakalama ve vücut ağırlığı çalışmaları. Yaş grubundan 6-9 yaşı seçince hepsi çıkar.','Güç çalışmaları: yukarı, ileri, yana ve çok yönlü sıçramalar. Bant, landmine, kettlebell, su çuvalı, sağlık topu ve konik makara çalışmaları. Futbola özgü güç çalışmaları.','<b>261 egzersize video</b> eklendi. Yeni egzersizlerin hepsinde 3D hareket de var.','Yeni egzersizlerin anlatımı sadeleşti: nasıl başlanır, nasıl yapılır, neye dikkat edilir, ne işe yarar.','Kütüphaneye yaş grubu filtresi, Rehber bölümüne <b>yaşa göre gym</b> programları eklendi.'],
        en:['<b>240 new exercises</b> in the library: 176 power exercises and <b>64 for young ages</b>. All sit inside their own category.','For young ages: animal walks, jump and freeze, balance, run-and-stop games, throwing and catching, body-weight strength. Choose ages 6-9 in the age filter to see them all.','Power: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 261 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
-  saha:{tr:['Bütün saha çalışmalarının <b>hareketli çizimleri yenilendi</b>: oyuncu, top ve koşu yolları daha anlaşılır.','Çizimlerle birlikte <b>adım adım anlatım</b> eklendi.'],
-       en:['The <b>animated drawings of all field drills were renewed</b>: players, ball and runs are easier to follow.','A <b>step-by-step explanation</b> was added to the drawings.']}};
+  saha:{tr:['Saha kütüphanesi baştan sona elden geçirildi: birbirine benzeyen ve basit çalışmalar kaldırıldı, <b>639 farklı çalışma</b> kaldı.','<b>165 yeni çalışma</b> eklendi: rakipli ve mevkiye özel çeviklik, hat kayması, sürat düelloları, bitiricilik, pas, rondo, küçük – orta – büyük alan ve geçiş oyunları.','Çizimlerde bütün takım topa göre hareket eder; pas, koşan oyuncu yerine varınca gelir.','Rehberdeki 210 hazır antrenman yeni çalışmalarla yenilendi; set ve dinlenme süreleri antrenman süresine göre düzeltildi.','Eski kayıtlı programların aynen açılmaya devam eder.'],
+       en:['The field library was reviewed from start to finish: similar and basic drills were removed, <b>639 different drills</b> remain.','<b>165 new drills</b>: opposed and position-specific agility, defensive line shifts, speed duels, finishing, passing, rondos, small to large-sided and transition games.','In the drawings the whole team now moves with the ball, and passes arrive as the runner arrives.','The 210 ready sessions in the Guide were rebuilt with the new drills; sets and rest now fit the session time.','Your saved programmes still open as before.']}};
+const NEWSV = APPMODE==='gym' ? '70' : APPV;
 let newsShown=false;
 function showNews(){
   if (newsShown || !S.user || noLic() || RECOV || $('#sheet').classList.contains('on')) return;
-  newsShown=true; if (store.get('pf_news_off','')===APPV) return;
+  newsShown=true; if (store.get('pf_news_off','')===NEWSV) return;
   const en=LANG==='en', M=modesAllowed().filter(k=>NEWS[k]);
   $('#sheetIn').innerHTML=`<button class="x" id="cls">✕</button><h3 style="margin:4px 0 6px">🔔 ${en?'The app has been updated':'Uygulama güncellendi'}</h3><div class="en">${en?'December 2026 · version':'Aralık 2026 · sürüm'} ${APPV}</div>${M.map(k=>(M.length>1?`<div class="sec">${k==='gym'?'GYM DİZAYN':'SAHA DİZAYN'}</div>`:'')+`<ul style="margin:8px 0;padding-left:20px;line-height:1.5">${NEWS[k][en?'en':'tr'].map(t=>`<li style="margin:6px 0">${t}</li>`).join('')}</ul>`).join('')}
     <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:13px"><input type="checkbox" id="newsOff" style="width:18px;height:18px;flex:none">${en?'Do not show this update again':'Bu güncellemeyi bir daha gösterme'}</label>
     <button class="btn badd" id="newsOk" style="width:100%;padding:12px">${en?'OK':'Tamam'}</button>`;
-  $('#newsOff').onchange=e=>store.set('pf_news_off', e.target.checked?APPV:''); $('#newsOk').onclick=()=>$('#sheet').classList.remove('on');
+  $('#newsOff').onchange=e=>store.set('pf_news_off', e.target.checked?NEWSV:''); $('#newsOk').onclick=()=>$('#sheet').classList.remove('on');
   $('#sheet').classList.add('on');
 }
 let qT;
