@@ -179,28 +179,30 @@
     const E = sc._bev; if (E.length < 2 || sc.own) return null;
     const P = sc._P, TN = { R: 'Kırmızı', B: 'Mavi', Y: 'Sarı', W: 'Beyaz', P: 'Mor', N: 'Yeşil' }, side = {};
     const T1 = sc._bids.map(b => { const L = E.filter(e => e.bid === b); return L.length ? { b, a: L[0].t0, z: L[L.length - 1].t1, L } : null }).filter(Boolean).sort((x, y) => x.a - y.a);
-    const use = []; let end = -1, par = 0; T1.forEach(x => { if (x.a >= end - .4) { use.push(...x.L); end = x.z } else par++ }); if (use.length < 2) return null;
+    const use = []; let end = -1, par = 0; T1.forEach(x => { if (x.a >= end - .4) { use.push(...x.L); end = x.z } else if (x.L.some(e => e.k === 'pass')) par++ }); if (use.length < 2) return null;
     const teams = new Set(); use.forEach(e => [e.a, e.b].forEach(i => { if (P[i]) teams.add(P[i].team) }));
     const fld = [...teams].filter(t => t !== 'K' && t !== 'G'), nums = Object.values(P).filter(q => q.team !== 'K' && q.team !== 'G').map(q => q.num), multi = fld.length > 1 || new Set(nums).size < nums.length;
     const nm = i => { const q = P[i]; if (!q) return ''; if (q.team === 'K') return 'Koç'; if (q.team === 'G') return 'Kaleci'; return (multi ? (TN[q.team] || '') + ' ' : '') + q.num };
     const dat = (i, a) => { const q = P[i]; return q.team === 'K' ? 'koça' : q.team === 'G' ? 'kaleciye' : (P[a] && P[a].team === q.team ? q.num : nm(i)) + (/^\d+$/.test(q.num) ? EK(q.num) : "'ye") };
     const run = (i, a, b) => (sc._mv[i] || []).some(e => e.k === 'move' && e.t0 < b && e.t1 > a && Math.hypot(e.b[0] - e.frm[0], e.b[1] - e.frm[1]) > 3);
     const labs = (sc.st || []).filter(a => a[0] === 'lab' && String(a[3]).length <= 3);
-    const RB = i => P[i] && (P[i].team === 'R' || P[i].team === 'B'), ps = use.filter(e => e.k === 'pass' && RB(e.a) && RB(e.b)), coop = ps.filter(e => P[e.a].team !== P[e.b].team).length > .34 * ps.length;
+    const RB = i => P[i] && (P[i].team === 'R' || P[i].team === 'B'), ps = use.filter(e => e.k === 'pass' && RB(e.a) && RB(e.b)), oyun = /^(PRV|LSG|OKA|OOA|OBA|OGE|FAZ|TAK|OTS|RDO|BTS|POS|RTS)-/.test(sc.code), coop = !oyun && ps.filter(e => P[e.a].team !== P[e.b].team).length > .34 * ps.length;
     const S = [], HE = { A: "'ya", K: "'ya" };
     const near = (id, t) => { const q = ppos0(sc, id, t); let bs = null, bd = 6; labs.forEach(l => { const d = Math.hypot(l[1] - q[0], l[2] - q[1]); if (d < bd) { bd = d; bs = l[3] } }); return bs };
     const kos = (id, a, b) => { const m = (sc._mv[id] || []).find(e => e.k === 'move' && e.t0 < b && e.t1 > a && Math.hypot(e.b[0] - e.frm[0], e.b[1] - e.frm[1]) > 3); const nb = use.find(e => e.t0 > a + .2 && (e.a === id || e.b === id)); const l = m && (!nb || nb.t0 > m.t1 + .3) && near(id, nb ? Math.max(m.t1, nb.t0 - .4) : sc.T); return l && /^[A-Z]$/.test(l) ? ` ve ${l}${HE[l] || "'ye"} koşar` : ' ve koşar' };
     use.forEach((e, i) => { const nx = use[i + 1], same = nx && nx.bid === e.bid; let tx = '';
       if (!P[e.a]) return;
-      if (e.k === 'dribble') { const d = Math.hypot(ppos0(sc, e.a, e.t1)[0] - ppos0(sc, e.a, e.t0)[0], ppos0(sc, e.a, e.t1)[1] - ppos0(sc, e.a, e.t0)[1]); tx = `${nm(e.a)} ${d < 2.5 ? 'topu kontrol eder' : 'topu sürer'}.` }
+      if (e.k === 'pass' && e.a === e.b) { S.push([Math.max(0, e.t0 - .12), `${nm(e.a)} topu önüne açar.`]); return }
+      if (e.k === 'dribble') { const d = Math.hypot(ppos0(sc, e.a, e.t1)[0] - ppos0(sc, e.a, e.t0)[0], ppos0(sc, e.a, e.t1)[1] - ppos0(sc, e.a, e.t0)[1]); if (d < 2.5 && i && use[i - 1].bid !== e.bid && !(same && nx.a === e.a)) return; tx = `${nm(e.a)} ${d < 2.5 ? 'topu kontrol eder' : 'topu sürer'}.` }
       else if (e.k === 'shot') tx = `${nm(e.a)} kaleye vurur.`;
       else { const pr = run(e.a, e.t0 - .1, e.t1 + .3);
         if (P[e.b]) { const opp = !coop && P[e.a].team !== P[e.b].team && RB(e.a) && RB(e.b);
           tx = opp ? `${nm(e.a)} pas verir, ${nm(e.b)} araya girip topu kapar.` : `${nm(e.a)}, ${run(e.b, e.t0, e.t1) ? 'koşan ' : ''}${dat(e.b, e.a)} ${e.o.loft ? 'havadan pas' : 'pas'} verir${pr ? kos(e.a, e.t0 - .1, e.t1 + .3) : ''}.` }
+        else if (!(same && P[nx.a] && nx.a !== e.a) && (() => { let bd = 3.4; e.nr = null; Object.keys(P).forEach(id => { if (id === e.a) return; const q = ppos0(sc, id, e.t1), d = Math.hypot(q[0] - e.pb[0], q[1] - e.pb[1]); if (d < bd) { bd = d; e.nr = id } }); return e.nr })()) tx = `${nm(e.a)}, ${dat(e.nr, e.a)} pas verir.`;
         else tx = same && P[nx.a] && nx.a !== e.a ? `${nm(e.a)} boş alana oynar, ${nm(nx.a)} topa koşar.` : `${nm(e.a)} boş alana oynar.` }
       S.push([Math.max(0, e.t0 - .12), tx]);
       const t1 = nx ? nx.t0 : sc.T, M = Object.keys(P).filter(id => teams.has(P[id].team) && (sc._mv[id] || []).some(m => m.t0 >= e.t1 - .05 && m.t0 < t1 && Math.hypot(m.b[0] - m.frm[0], m.b[1] - m.frm[1]) > 2.5));
-      if (t1 - e.t1 > 1.1 && M.length > 1) { const go = M.map(id => { const bs = near(id, t1); return bs ? `${nm(id)} → ${bs}` : null }).filter(Boolean).slice(0, 4);
+      if (!oyun && t1 - e.t1 > 1.1 && M.length > 1) { const go = M.map(id => { const bs = near(id, t1); return bs ? `${nm(id)} → ${bs}` : null }).filter(Boolean).slice(0, 4);
         if (nx && nx.bid !== e.bid && P[nx.a] && /[YKGN]/.test(P[nx.a].team) && !go.length) S.push([e.t1 + .15, 'Koşan oyuncu sıraya döner, sıradaki oyuncu başlar.']); else
         S.push([e.t1 + .15, 'Yer değişimi' + (go.length ? ': ' + go.join(', ') : ': oyuncular sıradaki yerine geçer') + (nx && nx.bid !== e.bid && P[nx.a] ? `. Sıradaki ${nm(nx.a)} başlar.` : '.')]) }
     });
