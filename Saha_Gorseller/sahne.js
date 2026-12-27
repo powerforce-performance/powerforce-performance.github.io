@@ -1,4 +1,4 @@
-/* Saha çalışması sahne çizici v14 – tepeden (kuşbakışı), dikey oynatıcı · SAHA DİZAYN · Dr. İsmail Çiçek · @powerforce_athletic
+/* Saha çalışması sahne çizici v78 – tepeden (kuşbakışı), dikey oynatıcı · SAHA DİZAYN · Dr. İsmail Çiçek · @powerforce_athletic
    Sahne: {W,H,p,z,st,n,pl,ev,b0,T,nm,code,steps,eq}
    draw(ctx, sc, t, {arrows, header, portrait, step, rep}) · thumb(sc,w,h) · player(el, sc) */
 (function (G) {
@@ -6,8 +6,10 @@
     G: ['#ff8214', '#a84f05', '#1e1e1e'], K: ['#2a2a30', '#0a0a0c', '#fff'], P: ['#8c46be', '#5a2882', '#fff'], N: ['#3cc878', '#1e8246', '#1e1e1e'] };
   const CONE = { o: ['#ff7a1a', '#c44f00'], y: ['#ffd21e', '#b38f00'], b: ['#2f86ee', '#1452a8'], r: ['#e0313b', '#951820'], w: ['#f5f5f5', '#a0a0a0'] };
   const AC = { pass: '#ffe14d', shot: '#ff4b3e', move: '#ffffff', dribble: '#ffffff', sprint: '#ffa030' };
-  const SPEED = 0.7, HOLD = 1.6, REPS = 2;
+  const SPEED = 1, HOLD = 1.6, REPS = 2;
   const ease = t => { if (t <= 0) return 0; if (t >= 1) return 1; const r = 0.22, v = 1 / (1 - r); return t < r ? v * t * t / (2 * r) : t > 1 - r ? 1 - v * (1 - t) * (1 - t) / (2 * r) : v * (t - r / 2) };   // kısa kalkış – sabit hız – kısa duruş
+  // durmadan devam: arka arkaya gelen koşular arasında yavaşlama yok
+  const ease2 = (t, j0, j1) => { if (t <= 0) return 0; if (t >= 1) return 1; const r0 = j0 ? 0 : .22, r1 = j1 ? 0 : .22, v = 1 / (1 - (r0 + r1) / 2); return t < r0 ? v * t * t / (2 * r0) : t > 1 - r1 ? 1 - v * (1 - t) * (1 - t) / (2 * r1) : v * (t - r0 / 2) };
   const TRAIL = { R: '#ff8f9c', B: '#38d3e6', Y: '#ffe680', W: '#ffffff', G: '#ffb978', K: '#c9ccd6', P: '#d3a6f0', N: '#9af0bd' };
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   const rgb = c => Array.isArray(c) ? `rgb(${c[0]},${c[1]},${c[2]})` : c;
@@ -20,7 +22,8 @@
     const ev = sc.ev.map(e => ({ k: e[0], t0: e[1], t1: e[2], a: e[3], b: e[4], o: e[5] || {} })).sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
     if (sc.v === 2 && !sc.noflow) flowify(sc, ev, P);
     ev.forEach(e => { if (e.k === 'move' || e.k === 'dribble') mv[e.a] && mv[e.a].push(e) });
-    Object.keys(mv).forEach(k => { let cur = P[k].pos; mv[k].forEach(e => { e.frm = cur; if (e.o.path) { e.pts = smooth([cur].concat(e.o.path, [e.b])); e.cum = cumLen(e.pts) } cur = e.b }) });
+    Object.keys(mv).forEach(k => { let cur = P[k].pos; mv[k].forEach(e => { e.frm = cur; if (e.o.path) { e.pts = smooth([cur].concat(e.o.path, [e.b])); e.cum = cumLen(e.pts) } cur = e.b });
+      for (let i = 1; i < mv[k].length; i++) { const p = mv[k][i - 1], q = mv[k][i]; if (q.t0 - p.t1 < .3 && !q.o._sh && !p.o._sh) { p.t1 = q.t0; p.j1 = q.j0 = 1 } } });
     // v67: her oyuncunun sabit bir numarası olur (takip edilebilsin); kısa etiketi varsa o yazılır
     const cnt = {}; Object.keys(P).forEach(k => { const q = P[k], L = q.lab == null ? '' : String(q.lab);
       if (L && L.length <= 2) { q.num = L; q.lab = null } else if (q.team === 'K') { q.num = 'K' } });
@@ -118,7 +121,7 @@
     for (const e of sc._mv[pid]) {
       if (t >= e.t1) cur = e.b;
       else if (t >= e.t0) {
-        const u = ease((t - e.t0) / Math.max(1e-6, e.t1 - e.t0));
+        const u = ease2((t - e.t0) / Math.max(1e-6, e.t1 - e.t0), e.j0, e.j1);
         if (e.pts) return atLen(e.pts, e.cum, u);
         if (e.o.via) { const a = e.frm, c = e.o.via, b = e.b; return [(1 - u) ** 2 * a[0] + 2 * u * (1 - u) * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * c[1] + u * u * b[1]] }
         return lerp(e.frm, e.b, u);
@@ -431,8 +434,47 @@
 
   function thumb(sc, w, h) { const c = document.createElement('canvas'); c.width = w || 360; c.height = h || 225; draw(c.getContext('2d'), sc, 0, { arrows: true, header: false }); return c }
 
-  // oynatıcı: dikey, yavaş, her tekrar en az 2 kez, adım adım alt yazı
+  // v78: 3B oynatıcı. Olmazsa (eski telefon) aşağıdaki 2B oynatıcı açılır
+  const SRC = typeof document === 'undefined' ? '' : (document.currentScript || {}).src || '';
+  let P3 = null;
+  const load3 = () => P3 || (P3 = new Promise((ok, no) => { if (G.SAHNE3D) return ok(G.SAHNE3D); const s = document.createElement('script'); s.src = SRC.replace(/sahne\.js/, 'sahne3d.min.js'); s.onload = () => G.SAHNE3D ? ok(G.SAHNE3D) : no(); s.onerror = () => { P3 = null; no() }; document.head.appendChild(s) }));
   function player(el, sc, opt) {
+    opt = opt || {}; let gl = null; try { gl = !G.S2D && !!document.createElement('canvas').getContext('webgl2') } catch (e) {}
+    if (!gl) return player2(el, sc, opt);
+    const geri = () => { if (el.isConnected) player2(el, sc, opt) };
+    el.innerHTML = '<div style="padding:60px 0;text-align:center;opacity:.6">Yükleniyor…</div>';
+    load3().then(M => { if (el.isConnected || el.parentNode) { try { player3(M, el, sc, opt, geri) } catch (e) { console.warn(e); geri() } } }, geri);
+  }
+  function player3(M, el, sc, opt, geri) {
+    prep(sc); el.innerHTML = '';
+    const box = document.createElement('div'), c = document.createElement('canvas'), cap = document.createElement('div'), ol = document.createElement('div'), bar = document.createElement('div');
+    box.style.cssText = 'position:relative;border-radius:10px;overflow:hidden;background:#121a24;margin:0 auto'; c.style.cssText = 'display:block;width:100%;border-radius:0;margin:0';
+    ol.style.cssText = 'position:absolute;right:8px;top:8px;background:rgba(12,20,30,.8);color:#fff;border-radius:7px;padding:3px 8px;font:700 12px Inter,system-ui,sans-serif'; ol.textContent = `${+sc.W.toFixed(1)} x ${+sc.H.toFixed(1)} m`;
+    cap.style.cssText = 'color:#fff;font:700 15px/1.3 Inter,system-ui,sans-serif;min-height:40px;padding:9px 12px;display:flex;align-items:center;justify-content:center;text-align:center';
+    box.append(c, ol, cap); el.append(box, bar); bar.className = 'sahne-bar';
+    bar.innerHTML = '<button data-k="z" aria-label="Başa sar">⏮</button><button data-k="rw" aria-label="2 sn geri">«</button><button data-k="p" aria-label="Duraklat">❚❚</button><button data-k="ff" aria-label="2 sn ileri">»</button><button data-k="h" aria-label="Hız">1x</button><input type="range" min="0" max="1000" value="0" aria-label="Zaman">';
+    const as = M.oran(sc), rng = bar.querySelector('input'), pb = bar.querySelector('[data-k=p]'), hb = bar.querySelector('[data-k=h]');
+    const V = M.make(c, sc, {}), taban = sc.wt ? 1 : Math.max(.75, Math.min(1, 8.8 / (V.mv || 1))); let t = 0, play = true, last = null, si = -9, HZ = [1, .5, 1.5], hi = 0, dpr = Math.min(2, window.devicePixelRatio || 1), n = 0, sum = 0, lv = 0, dirty = true;
+    const fit = () => { const cs = getComputedStyle(el), w0 = (el.clientWidth || 380) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), hm = (opt.maxH || Math.max(420, (window.innerHeight || 800) * .82)) - 58; let w = w0, h = Math.round(w / as); if (h > hm) { h = Math.round(hm); w = Math.min(w0, Math.round(h * Math.max(as, 1.25))) } box.style.width = w + 'px'; c.style.height = h + 'px'; V.fit(w, h, dpr); dirty = true };
+    fit(); window.addEventListener('resize', fit);
+    const set = p => { play = p; pb.textContent = p ? '❚❚' : '▶' };
+    bar.onclick = e => { const k = e.target.dataset.k; if (!k) return; dirty = true;
+      if (k === 'p') { if (!play && t >= sc.T) t = 0; set(!play) } if (k === 'z') { t = 0; set(true) } if (k === 'rw') t = Math.max(0, t - 2); if (k === 'ff') t = Math.min(sc.T, t + 2);
+      if (k === 'h') { hi = (hi + 1) % 3; hb.textContent = ['1x', '0,5x', '1,5x'][hi] } };
+    rng.oninput = () => { t = rng.value / 1000 * sc.T; set(false); dirty = true };
+    const son = () => { window.removeEventListener('resize', fit); V.dispose() };
+    c.addEventListener('webglcontextlost', () => { if (c.isConnected) { window.removeEventListener('resize', fit); geri() } });
+    const loop = ts => { if (!c.isConnected) return son();
+      const ms = last == null ? 0 : ts - last; last = ts;
+      if (play && !document.hidden) { t += Math.min(.1, ms / 1000) * HZ[hi] * taban; if (t >= sc.T) { t = sc.T; set(false) } dirty = true;
+        if (ms > 0 && ms < 400) { sum += ms; if (++n === 40) { const a = sum / n; n = sum = 0; if (a > 42) { lv++; if (lv === 1) { dpr = 1; fit() } else if (lv === 2) V.light(); else if (lv === 4 && a > 110) { son(); return geri() } } } } }
+      if (dirty) { V.render(t); dirty = false; rng.value = Math.round(t / sc.T * 1000); const S = sc.steps || [], i = stepAt(sc, t); if (i !== si) { si = i; const x = i >= 0 ? S[i][1] : S[0] ? S[0][1] : ''; cap.textContent = x ? x.charAt(0).toUpperCase() + x.slice(1) : 'Akışı izle' } }
+      requestAnimationFrame(loop) };
+    requestAnimationFrame(loop);
+  }
+
+  // oynatıcı: dikey, yavaş, her tekrar en az 2 kez, adım adım alt yazı
+  function player2(el, sc, opt) {
     opt = opt || {};
     const c = document.createElement('canvas'), ctx = c.getContext('2d'); el.innerHTML = ''; el.appendChild(c);
     const bar = document.createElement('div'); bar.className = 'sahne-bar';
@@ -457,12 +499,12 @@
     const loop = ts => {
       if (!c.isConnected) return;
       if (last != null && play) { const dt = Math.min(0.1, (ts - last) / 1000);
-        if (t >= sc.T) { t = sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' } else t += dt * spd * (/^Yer değişimi/.test(((sc.steps || [])[stepAt(sc, t)] || [])[1] || '') ? 1.9 : 1) }   // rotasyonda hızlan
+        if (t >= sc.T) { t = sc.T; play = false; bar.querySelector('[data-k=p]').textContent = '▶' } else t += dt * spd }   // rotasyonda hızlan
       last = ts;
       const tt = Math.max(0, Math.min(t, sc.T));
       draw(ctx, sc, tt, { arrows: 'faint', portrait: !land, footer: true, fig: land ? 1.6 : 1, step: stepAt(sc, tt) });
       rng.value = Math.round(Math.max(0, Math.min(1, t / sc.T)) * 1000); requestAnimationFrame(loop) };
     requestAnimationFrame(loop);
   }
-  G.SAHNE = { draw, thumb, player, prep, stepAt };
+  G.SAHNE = { draw, thumb, player, prep, stepAt, ppos, bpos, ballSeq, setOff: (sc, v) => { OFF = v; sc._bs = null; sc._of = v } };
 })(window);
