@@ -192,7 +192,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=75"></script>
+<script src="../Saha_Gorseller/sahne.js?v=76"></script>
 </head>
 <body>
 <header>
@@ -317,7 +317,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '75';
+const APPV = '76';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1417,7 +1417,7 @@ const NEWS = {
        en:['<b>240 new exercises</b> in the library: 176 power exercises and <b>64 for young ages</b>. All sit inside their own category.','For young ages: animal walks, jump and freeze, balance, run-and-stop games, throwing and catching, body-weight strength. Choose ages 6-9 in the age filter to see them all.','Power: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 261 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
   saha:{tr:['<b>Mevkiye özel 15 yeni çalışma</b> eklendi: stoper, bek, 6, 8 ve 10 numara, kanat, forvet, kaleci.','<b>Kondisyona 32 yeni çalışma</b> eklendi: sürat, tekrarlı sprint, HIIT, tempo, tepki ve frenleme.','<b>11 yeni ısınma, 6 uzun pas ve 3 duran top</b> çalışması eklendi.'],
        en:['<b>15 new position-specific drills</b>: centre-back, full-back, numbers 6, 8 and 10, winger, striker, goalkeeper.','<b>32 new conditioning drills</b>: speed, repeated sprint, HIIT, tempo, reaction and deceleration.','<b>11 new warm-ups, 6 long-passing and 3 set-piece drills</b> were added.']}};
-const VERS = {gym:'70', saha:'75'};   // her ürünün kendi sürümü: yalnız o üründe değişiklik olunca artar
+const VERS = {gym:'70', saha:'76'};   // her ürünün kendi sürümü: yalnız o üründe değişiklik olunca artar
 /* duyuru yalnız yeni içerik eklenince değişir */
 const NEWSV = APPMODE==='gym' ? '70' : '72';
 let newsShown=false;
