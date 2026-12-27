@@ -29,7 +29,7 @@
   <div class="leg"><span><i style="background:#f4f4dc"></i>Beyaz iz: pas</span><span><i style="background:#ff463c"></i>Kırmızı iz: şut</span><span><i style="background:#ff8f9c"></i>Renkli iz: oyuncunun koşusu</span><span>Numaralar oyuncuları takip etmek içindir. Turuncu: kaleci. Sarı: joker / servis.</span></div>
   <footer>Dr. İsmail Çiçek · UEFA Fitness Coach · Instagram: @powerforce_athletic</footer>
 </main>
-<script src="sahne.js?v=72"></script>
+<script src="sahne.js?v=73"></script>
 <script>
 window.addEventListener('hashchange', () => location.reload());
 (async () => {
@@ -40,10 +40,10 @@ window.addEventListener('hashchange', () => location.reload());
     const [cat, num] = code.split('-');
     const r = await fetch('sahne/' + cat + '-' + Math.floor(parseInt(num, 10) / 50) + '.json?t=' + Date.now(), {cache: 'no-cache'}); const m = await r.json(); const sc = m[code];
     if (!sc) throw 0;
-    document.title = code + ' – ' + sc.nm;
-    document.getElementById('ttl').textContent = code + ' · ' + sc.nm;
+    try { sc.dn = (await (await fetch('../app/data/saha_no.json', {cache: 'no-cache'})).json())[code] } catch (e) {}
+    document.title = (sc.dn || code) + ' – ' + sc.nm;
+    document.getElementById('ttl').textContent = (sc.dn || code) + ' · ' + sc.nm;
     SAHNE.prep(sc); SAHNE.player(el, sc);
-    if ((sc.steps || []).length) { const ol = document.createElement('ol'); ol.className = 'adim'; ol.innerHTML = sc.steps.map(s => '<li>' + s[1].replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</li>').join(''); el.after(ol); }
     if (sc.eq) { const p = document.createElement('div'); p.className = 'leg'; p.textContent = 'Malzeme: ' + Object.entries(sc.eq).map(([k, v]) => k === 'top' ? 'top' : v + ' ' + k).join(' · '); document.querySelector('.leg').after(p); }
   } catch (e) { el.innerHTML = '<div class="msg">Çalışma bulunamadı: ' + code + '</div>' }
 })();
