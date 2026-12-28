@@ -192,7 +192,7 @@ body.nolog nav.bottom,body.nolog .mode{display:none}
 .demobar .dchk{flex-basis:100%;background:transparent;border:1px dashed #C9962B;color:#FFE0A3;border-radius:8px;padding:6px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 <script src="lib/supabase.min.js"></script>
-<script src="../Saha_Gorseller/sahne.js?v=78"></script>
+<script src="../Saha_Gorseller/sahne.js?v=79"></script>
 </head>
 <body>
 <header>
@@ -317,7 +317,7 @@ function pdfI18n(doc){
 const APPMODE = /\/gym\//.test(location.pathname) ? 'gym' : /\/saha\//.test(location.pathname) ? 'saha' : 'all';
 const ROOT = '../';           // animasyonlar sitenin kökünde (Gorseller/, Saha_Gorseller/)
 const MDS = ["MD+1","MD+2","MD-4","MD-3","MD-2","MD-1","MD"];
-const APPV = '78';
+const APPV = '79';
 const S = {mode: APPMODE==='saha' ? 'saha' : 'gym', scroll:{gym:0, saha:0}, tv:'bat', view:'lib', data:{}, limit:40, f:{gym:{q:'',grp:'',md:'',ph:'',ya:''}, saha:{q:'',cat:'',md:'',rp:'',bl:''}}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -363,9 +363,16 @@ const groupName = (m,x) => m==='gym' ? (S.data.gym.groups[x.g] || x.k) : x.k;
 
 /* ---------- program (taslak) ---------- */
 const draftKey = m => 'pf_draft_'+m;
-const emptyDraft = () => ({name:'',ath:'',athId:'',date:new Date().toISOString().slice(0,10),md:'',note:'',foto:'',items:[]});
-function draft(m=S.mode){ return store.get(draftKey(m), emptyDraft()) }
-function saveDraft(d, m=S.mode){ store.set(draftKey(m), d); badge() }
+function gunISO(){ const x=new Date(); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0') }
+const emptyDraft = () => ({name:'',ath:'',athId:'',date:gunISO(),md:'',note:'',foto:'',items:[]});
+/* taslak başka bir günden kaldıysa tarih bugüne gelir; daha önce kaydedildiyse kayıt korunur, taslak yeni program olur */
+function draft(m=S.mode){
+  const d=store.get(draftKey(m), null); if(!d) return emptyDraft();
+  const g=gunISO(); if((d.gun||d.date||'')>=g) return d;
+  if(!(d.date>=g)){ const eski=trDate(d.date||''); d.date=g; if(eski && String(d.name||'').endsWith('Program '+eski)) d.name='' }
+  if(d.id && !onTrial() && dbGet(d.id)) delete d.id;
+  d.gun=g; store.set(draftKey(m), d); return d }
+function saveDraft(d, m=S.mode){ d.gun=gunISO(); store.set(draftKey(m), d); badge() }
 function splitSR(sr){ const m = String(sr||'').match(/^\s*([\d\-–]+)\s*x\s*(.+)$/i); return m ? [m[1], m[2]] : ['', String(sr||'')] }
 function inDraft(c){ return draft().items.some(i=>i.c===c) }
 function toggle(c){
@@ -437,7 +444,7 @@ function cardHTML(x){
   const body = (im ? thumb(m,x) + (m==='gym' && x.rp ? '<span class="rep">temsili görsel</span>' : '') : `<div class="noimg">${esc(m==='gym' ? (x.nt || (x.ht ? 'NASIL YAPILIR:\n'+x.ht : 'Görsel yok · Nasıl yapılır için dokun')) : (x.nt || x.ru || 'SAHA · yalnızca video ▶'))}</div>`);
   const how = m==='gym' && x.ht && (!vd || an) ? `<div class="cardhow">${esc(x.ht.split('\n').slice(0,2).join(' '))}</div>` : '';
   return `<div class="card"><div class="im" data-d="${x.c}">${body}</div><div class="bd">
-   <div class="nm"><span class="code">${esc(x.dn||x.c)}</span>${esc(x.t)}</div>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+   <div class="nm"><span class="code">${esc(kod(x))}</span>${esc(x.t)}</div>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
    <div class="chips">${chips}</div>${how}
    <div class="acts">${an?`<a class="btn b3d" href="${an}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vd?`<a class="btn bvid" href="${vd}" target="_blank" rel="noopener">▶ Video</a>`:''}
    <button class="btn badd ${on?'in':''}" data-a="${x.c}">${on?'✓ Eklendi':'+ Ekle'}</button></div></div></div>`;
@@ -491,7 +498,7 @@ function detail(c){
     ? [['Kategori',x.k],['Patern',x.p],['Dominantlık',x.d],['Uni/Bilateral',x.l],['Seviye',x.lv],['Uygun yaş',x.ya?(LANG==='en'?['','6+','9+','12+','15+','18+ (adult)'][x.ya]:['','6 yaş ve üstü','9 yaş ve üstü','12 yaş ve üstü','15 yaş ve üstü','18 yaş ve üstü'][x.ya]):''],['Ekipman',x.eq],['Hedef kaslar',x.m],['Hedef',x.h],['Set x Tekrar',x.sr],...(x.ds?MDS.filter(k=>x.ds[k]).map(k=>['Önerilen doz '+k, x.ds[k]==='–'?'Önerilmez':x.ds[k]+(x.di&&x.di[k]?' · '+x.di[k]:'')]):[]),['Yoğunluk',x.i],['Tempo',x.tp],['Dinlenme',x.rs],['MD',(x.md||[]).join(' · ')],['Dönem',x.dn],
        ...Object.entries(x.rh||{}).map(([k,v])=>['Rehab '+k, v])]
     : [['Maç haftası günü',(x.md||[]).join(' · ')],['Antrenman bloğu',x.bl],['Gün tipi',MDTL[(x.md||[])[0]]],['Diziliş',x.sy],['Oyun modeli',x.om],['Neden bu gün?',x.mx],['Kategori',x.k],['Alt tür',x.s],['Fiziksel hedef',x.ph],['Teknik–taktik',x.tt],['Oyuncu',x.n],['Alan',x.ar],['m²/oyuncu',x.m2],['Doz',x.d],['Dinlenme',x.rs],['Şiddet',x.i],['Yük profili',x.ld]];
-  $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(x.dn||x.c)}</span>${esc(x.t)}</div>
+  $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><div class="nm" style="font-size:17px;margin:4px 0 8px"><span class="code">${esc(kod(x))}</span>${esc(x.t)}</div>
     ${x.en?`<div class="en" style="margin-bottom:8px">${esc(x.en)}</div>`:''}${m==='saha'&&x.sc?'<div id="live" class="sahne-live"></div>':(im?thumb(m,x):'')}
     ${m==='gym'&&x.rp?'<div class="en">Görsel temsilidir (benzer temel hareket). Uygulama için aşağıdaki adımları izle.</div>':''}
     ${x.ht?`<div class="how"><b>Nasıl yapılır</b>${esc(x.ht)}</div>`:''}
@@ -525,7 +532,7 @@ function progHTML(){
   L.forEach((o,n)=>{
     const g=groupName(m,o.x); if (g!==last){ html+=`<div class="sec">${esc(g)}</div>`; last=g }
     const im=imgOf(m,o.x);
-    html+=`<div class="pi" data-i="${o.ix}"><div class="top">${im?`<div class="th" data-d="${o.c}">${thumb(m,o.x)}</div>`:''}<div class="t"><div class="nm"><span class="code">${esc(o.x.dn||o.c)}</span>${n+1}. ${esc(o.x.t)}</div><div class="en">${esc(o.x.en||o.x.s||'')}</div><div class="acts" style="padding-top:5px">${animOf(m,o.x)?`<a class="btn b3d" href="${animOf(m,o.x)}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vidOf(m,o.x)?`<a class="btn bvid" href="${vidOf(m,o.x)}" target="_blank" rel="noopener">▶ Video</a>`:''}</div></div>
+    html+=`<div class="pi" data-i="${o.ix}"><div class="top">${im?`<div class="th" data-d="${o.c}">${thumb(m,o.x)}</div>`:''}<div class="t"><div class="nm"><span class="code">${esc(kod(o.x))}</span>${n+1}. ${esc(o.x.t)}</div><div class="en">${esc(o.x.en||o.x.s||'')}</div><div class="acts" style="padding-top:5px">${animOf(m,o.x)?`<a class="btn b3d" href="${animOf(m,o.x)}" target="_blank" rel="noopener">▶ ${m==='gym'?'3D':'Hareketli'}</a>`:''}${vidOf(m,o.x)?`<a class="btn bvid" href="${vidOf(m,o.x)}" target="_blank" rel="noopener">▶ Video</a>`:''}</div></div>
      <div class="ctl"><button data-mv="-1">▲</button><button data-mv="1">▼</button><button class="del" data-rm="1">✕</button></div></div>
      <div class="row">${[['set','Set'],['rep',m==='gym'?'Tekrar':'Süre'],['load',m==='gym'?'Yük / RPE':'Şiddet'],['tempo',m==='gym'?'Tempo':'Alan'],['rest','Dinlenme']].map(([k,l])=>`<div><label>${l}</label><input data-k="${k}" value="${esc(o[k])}"></div>`).join('')}</div>
      ${m==='gym'?`<div class="hint" ${mdNo(o.x,d.md)?'style="color:#C62828"':''}>${mdNo(o.x,d.md)?'⚠ '+esc(d.md)+' için önerilmez · genel doz: ':'Önerilen'+(d.md?' ('+esc(d.md)+')':'')+': '}${esc(sugDose(o.x,d.md))}${d.md&&o.x.di&&o.x.di[d.md]?' · '+esc(o.x.di[d.md]):(o.x.i?' · '+esc(o.x.i):'')} — kutulara kendi değerini yazabilirsin</div>`:''}
@@ -766,7 +773,7 @@ function trialBar(){ const d=trialLeft(); const last=d!==null&&d<=1; return `<di
 function demoBar(){ return `<div class="demobar"><b>DEMO</b><span>Sınırlı görünüm · tüm içerik lisansla açılır</span><a href="#" data-prices="1">Lisans al</a><button class="dchk" data-licchk="1">Lisansım tanımlandı · kontrol et</button></div>` }
 function demoLock(msg){ toast(msg||'🔒 Lisanslı sürümde açılır'); }
 function lockedCard(x){ const m=S.mode;
-  return `<div class="card locked" data-lock="1"><div class="im"><div class="noimg lockimg">🔒</div></div><div class="bd"><div class="nm"><span class="code">${esc(x.dn||x.c)}</span>${esc(x.t)}</div>
+  return `<div class="card locked" data-lock="1"><div class="im"><div class="noimg lockimg">🔒</div></div><div class="bd"><div class="nm"><span class="code">${esc(kod(x))}</span>${esc(x.t)}</div>
    <div class="chips"><span class="chip">${esc(m==='gym'?(x.k||''):(x.k||''))}</span></div><div class="acts"><button class="btn bsave" data-prices="1">🔑 Lisansla aç</button></div></div></div>` }
 function modesAllowed(){ const L=S.lic||{}; if(APPMODE!=='all') return [APPMODE]; if(!S.user||S.user.id==='local'||L.yonetici) return ['gym','saha']; return ['gym','saha'].filter(k=>L[k]===true) }
 function licHTML(){
@@ -892,7 +899,7 @@ function openSaved(id){
   const p=dbGet(id); if(!p) return; const by=(S.data[p.mode||'gym']||{}).by||{};
   $('#sheetIn').innerHTML = `<button class="x" id="cls">✕</button><h3 style="margin:4px 0">${esc(p.name||'(adsız)')}</h3><div class="en">${esc(p.ath||'')} · ${esc(trDate(p.date))}${p.md?' · '+esc(p.md):''}</div>
    <div class="bar"><button class="btn bclear" id="svAll">Tümünü seç</button><button class="btn bclear" id="svNone">Seçimi kaldır</button></div>
-   ${(p.items||[]).map((it,i)=>`<label class="ck"><input type="checkbox" data-svi="${i}"><span><b>${esc((by[it.c]||{}).dn||it.c)}</b> ${esc((by[it.c]||{}).t||'')} <span class="en">${esc([it.set&&it.set+' set',it.rep,it.load].filter(Boolean).join(' · '))}</span></span></label>`).join('')}
+   ${(p.items||[]).map((it,i)=>`<label class="ck"><input type="checkbox" data-svi="${i}"><span><b>${esc(kod(by[it.c]||{c:it.c}))}</b> ${esc((by[it.c]||{}).t||'')} <span class="en">${esc([it.set&&it.set+' set',it.rep,it.load].filter(Boolean).join(' · '))}</span></span></label>`).join('')}
    <div class="bar"><button class="btn bsave" id="svAdd" data-id="${id}">+ Seçilenleri programa ekle</button><button class="btn bvid" id="svLoad" data-id="${id}">✎ Bu programı düzenle (mevcutun yerine)</button></div>`;
   $('#sheet').classList.add('on');
 }
@@ -903,7 +910,7 @@ function saveProgram(){
   const a = athByName(d.ath); d.athId = a ? a.id : (d.athId||'');
   if(!d.id) d.id = uid();
   saveDraft(d);
-  dbPut('program', d.id, {...d, mode:S.mode, saved:now()});
+  dbPut('program', d.id, {...d, gun:undefined, mode:S.mode, saved:now()});
   toast('Kaydedildi ✓');
 }
 
@@ -1092,7 +1099,7 @@ function evalTest(t, it, side){
 }
 function tdraft(){ return store.get('pf_tdraft', null) }
 function setTdraft(d){ store.set('pf_tdraft', d) }
-function newTest(athId){ setTdraft({athId, date:new Date().toISOString().slice(0,10), side:'', pack:'', note:'', items:[]}); S.av={p:'test'}; render() }
+function newTest(athId){ setTdraft({athId, date:gunISO(), side:'', pack:'', note:'', items:[]}); S.av={p:'test'}; render() }
 function testEntryHTML(){
   const d=tdraft(); if(!d){ S.av={p:'list'}; return athHTML() }
   const a=dbGet(d.athId)||{ad:'?'}; const T=TD();
@@ -1202,7 +1209,7 @@ async function printProgram(p, m){
     pdfHeader(doc, p.name || (m==='gym'?'ANTRENMAN PROGRAMI':'SAHA ANTRENMAN PLANI'), [p.ath, p.md].filter(Boolean).join(' · '), p.note||'', trDate(p.date), progFoto(p));
     const body=[], meta=[]; let last='';
     L.forEach((o,n)=>{ const g=groupName(m,o.x); if(g!==last){ body.push([{content:g, colSpan:11, styles:{fillColor:[221,243,241], textColor:[11,90,85], fontStyle:'bold'}}]); meta.push(null); last=g }
-      body.push([n+1, '', o.x.dn||o.c, o.x.t + (o.x.en?'\n'+o.x.en:''), o.set||'', o.rep||'', o.load||'', o.tempo||'', o.rest||'', o.note||'', '']);
+      body.push([n+1, '', kod(o.x), o.x.t + (o.x.en?'\n'+o.x.en:''), o.set||'', o.rep||'', o.load||'', o.tempo||'', o.rest||'', o.note||'', '']);
       meta.push({img:thumbs[n], v:vidOf(m,o.x), a:animOf(m,o.x)?new URL(animOf(m,o.x),location.href).href:''}) });
     doc.autoTable({ startY:32, margin:{left:10,right:10,bottom:12}, head:[['#','Görsel','Kod', m==='gym'?'Egzersiz':'Çalışma','Set', m==='gym'?'Tekrar':'Süre', m==='gym'?'Yük / RPE':'Şiddet', m==='gym'?'Tempo':'Alan','Dinlenme','Not','Video / '+(m==='gym'?'3D':'Hareketli')]],
       body, styles:{font:'dv', fontSize:8.2, cellPadding:1.6, valign:'middle', textColor:[25,25,25], lineColor:[230,220,200], lineWidth:.1},
@@ -1320,6 +1327,8 @@ function guidesHTML(){
 }
 /* ---------- SAHA rehber: yaş grubu x haftalık antrenman sayısı ---------- */
 const SBC = {'Isınma':'#C9962B','Teknik':'#2F55A4','Pas':'#2F55A4','Kondisyon':'#C0504D','Sürat':'#C0504D','Kısa sürat':'#C0504D','Topa sahip olma':'#4F8A45','Oyun':'#3BA7D9','Yoğun oyun':'#3BA7D9','Büyük oyun':'#3BA7D9','Taktik':'#6B4FA0','Taktik / duran top':'#6B4FA0','Bitiriş':'#D9822B','Bitiriş + kısa sürat':'#D9822B','Önleme + soğuma':'#6B6358','Soğuma':'#6B6358','Toparlanma / telafi':'#5B7DB1','Toparlanma':'#5B7DB1','Sahaya dönüş':'#7A6A5A'};
+/* ekranda ve PDF'te görünen kod. GYM'de dn alanı sezon dönemidir, kod değildir */
+const kod = x => /^[A-ZÇĞİÖŞÜ]{2,4}-\d+$/.test(x.dn||'') ? x.dn : x.c;
 const cdn = c => (((S.data.saha||{}).by||{})[c]||{}).dn || c;
 function rowC(r){ return (r.sys && S.sgs && r.sys[S.sgs]) ? r.sys[S.sgs] : r.c }
 function sName(c){ const x=(S.data.saha&&S.data.saha.by||{})[c]; return x ? x.t : c }
@@ -1415,9 +1424,9 @@ async function loadTests(){
 const NEWS = {
   gym:{tr:['Kütüphaneye <b>240 yeni egzersiz</b> eklendi: 176 güç (power) çalışması ve <b>küçük yaşlar için 64 çalışma</b>. Hepsi kendi kategorisinin içinde.','Küçük yaşlar için: hayvan yürüyüşleri, sıçra ve don, denge, koş-dur oyunları, top atma-yakalama ve vücut ağırlığı çalışmaları. Yaş grubundan 6-9 yaşı seçince hepsi çıkar.','Güç çalışmaları: yukarı, ileri, yana ve çok yönlü sıçramalar. Bant, landmine, kettlebell, su çuvalı, sağlık topu ve konik makara çalışmaları. Futbola özgü güç çalışmaları.','<b>261 egzersize video</b> eklendi. Yeni egzersizlerin hepsinde 3D hareket de var.','Yeni egzersizlerin anlatımı sadeleşti: nasıl başlanır, nasıl yapılır, neye dikkat edilir, ne işe yarar.','Kütüphaneye yaş grubu filtresi, Rehber bölümüne <b>yaşa göre gym</b> programları eklendi.'],
        en:['<b>240 new exercises</b> in the library: 176 power exercises and <b>64 for young ages</b>. All sit inside their own category.','For young ages: animal walks, jump and freeze, balance, run-and-stop games, throwing and catching, body-weight strength. Choose ages 6-9 in the age filter to see them all.','Power: vertical, forward, lateral and multidirectional jumps. Band, landmine, kettlebell, water bag, medicine ball and conical pulley work. Football-specific power.','<b>Videos added to 261 exercises.</b> All new exercises also have a 3D animation.','Clearer text for the new exercises: how to start, how to do it, what to watch and what it is for.','Age group filter in the library and <b>gym by age</b> programmes in the Guide.']},
-  saha:{tr:['<b>Bütün animasyonlar artık 3 boyutlu.</b> Oyuncular gerçek gibi koşuyor, pas veriyor, engelden atlıyor. Hız düğmesiyle yavaşlatıp hızlandırabilirsin.','<b>22 yeni ısınma</b> eklendi: merdiven, halka, mini engel, slalom ve pas bir arada. Hepsi maç gününe göre ayrıldı.'],
-       en:['<b>All animations are now 3D.</b> Players run, pass and jump like real players. Use the speed button to slow down or speed up.','<b>22 new warm-ups</b>: ladder, hoops, mini hurdles, slalom and passing together, sorted by match day.']}};
-const VERS = {gym:'70', saha:'78'};   // her ürünün kendi sürümü: yalnız o üründe değişiklik olunca artar
+  saha:{tr:['<b>22 yeni ısınma</b> eklendi: merdiven, halka, mini engel, slalom ve pas bir arada. Hepsi maç gününe göre ayrıldı.'],
+       en:['<b>22 new warm-ups</b>: ladder, hoops, mini hurdles, slalom and passing together, sorted by match day.']}};
+const VERS = {gym:'71', saha:'78'};   // her ürünün kendi sürümü: yalnız o üründe değişiklik olunca artar
 /* duyuru yalnız yeni içerik eklenince değişir */
 const NEWSV = APPMODE==='gym' ? '70' : '78';
 let newsShown=false;
